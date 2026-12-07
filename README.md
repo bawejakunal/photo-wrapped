@@ -1,71 +1,103 @@
 # Photo Wrapped
 
 Spotify-Wrapped-style, screenshot-ready cards built from a year of Lightroom / EXIF data.
-Python ingests a catalog → `stats.json`; a dependency-free static page renders 9 cards from it; headless Chrome
-exports each card to PNG (1080×1350 and 1080×1920). **Local only** — nothing is deployed or pushed.
 
-## Install (CLI on PATH via uv)
+**In the browser (this is the public site):** drop a Lightroom Classic catalog (`.lrcat`, SQLite) onto the page. It is parsed with sql.js (SQLite WASM) in your browser, the same stats as the Python ingest are computed locally, and nine cards render at 1080×1350 and 1080×1920. You can also drop an exiftool CSV. **Nothing is uploaded** — no backend, no analytics, no network calls after the page’s static files have loaded.
+
+A Python CLI still exists for local ingest / a loopback server / headless PNG export.
+
+## Use it in the browser
+
+Open `web/index.html` via a local static server (or the GitHub Pages URL once enabled):
+
+```bash
+# from this repo
+python3 -m http.server -d web 8765
+# or, after `uv tool install -e .`:
+photo-wrapped serve          # http://127.0.0.1:8765/  (loopback only)
+```
+
+Then:
+
+1. Drop `Lightroom Catalog.lrcat` (quit Lightroom first and copy the file) or an exiftool CSV.
+2. Pick the wrapped year (defaults to the latest year in the catalog) and a comparison year.
+3. Optionally set the golden-hour fallback location (used when a photo has no GPS) and the name on the cards.
+4. Download each card as PNG, or **Download all** as a ZIP, in 4:5 (1080×1350) and 9:16 (1080×1920).
+
+**Try with sample data** loads the bundled synthetic `fixtures/sample.lrcat` so the page works with no catalog of your own. Cards show a **SAMPLE DATA** chip only for that sample, never for a file you dropped.
+
+Designed for **desktop** Chrome, Edge, Firefox, or Safari. A catalog is loaded entirely into memory; very large `.lrcat` files (tens / hundreds of MB) may run out of memory — the page warns before trying and tells you if the file isn’t a Lightroom catalog.
+
+### Privacy
+
+Everything runs on-device. Vendor copies of sql.js, JSZip, html-to-image, and the fonts live in this repo (`web/vendor/`, `web/fonts/`). Your catalog never leaves the tab.
+
+### exiftool CSV fallback
+
+Same columns the Python CSV ingest accepts. Reject flags only exist if Lightroom wrote them to XMP:
+
+```bash
+exiftool -csv -n -r -ext cr2 -ext cr3 -ext arw -ext nef -ext dng -ext jpg \
+  -DateTimeOriginal -Model -LensModel -FocalLength -Rating -Pick \
+  -GPSLatitude -GPSLongitude /path/to/photos > photos.csv
+```
+
+## Python CLI
 
 ```bash
 uv tool install -e . --force      # gives you `photo-wrapped` on PATH
 ```
-
-## Run
 
 ```bash
 photo-wrapped fixtures                      # (re)generate synthetic fixtures + demo/fixture stats files
 photo-wrapped serve                         # → http://127.0.0.1:8765/   (loopback only)
 photo-wrapped render                        # PNGs → cards-png/portrait-1080x1350/ and story-1080x1920/
 
-# the real thing (2026 is the default year; 2025 the year-over-year comparison)
 photo-wrapped ingest "/path/to/Lightroom Catalog.lrcat"            # → web/data/stats.json, label=real
-photo-wrapped ingest photos.csv --year 2026 --prev-year 2025        # exiftool CSV works too
+photo-wrapped ingest photos.csv --year 2026 --prev-year 2025
 photo-wrapped render
 ```
 
-`ingest` flags: `--year`, `--prev-year`, `--out`, `--label real|fixture`, `--lat/--lon/--location` (golden-hour
-fallback location, default San Francisco).
+`ingest` flags: `--year`, `--prev-year`, `--out`, `--label real|fixture`, `--lat/--lon/--location` (golden-hour fallback location, default San Francisco).
 
-Page query params: `?data=data/stats.fixture-2026.json`, `?export=1&format=story` (unscaled, no chrome).
-The header dropdown switches between every `web/data/stats*.json`.
+Headless export still uses query params: `?data=data/stats.fixture-2026.json`, `?export=1&format=story` (unscaled, no chrome).
+
+## GitHub Pages
+
+The site is the `web/` folder, meant to be served at **`/photo-wrapped/`** (project Pages). Paths are relative; do not set a `<base href>`.
+
+To enable (repo admin):
+
+1. **Settings → Pages**
+2. **Build and deployment → Source:** GitHub Actions
+3. The workflow `.github/workflows/pages.yml` deploys `web/` on every push to `main` (and via *Run workflow*).
+4. The site will be `https://<user>.github.io/photo-wrapped/`
+
+Do not commit a real Lightroom catalog or EXIF dump. `*.lrcat` is gitignored except the synthetic `fixtures/sample.lrcat` / `web/fixtures/sample.lrcat`.
 
 ## Data
 
 | file | what |
 |---|---|
-| `data/real/photo-timeline-aggregates.json` | **Real** monthly aggregates scraped from Kunal's public https://bawejakunal.github.io/photo-timeline/ (month × source × device × count × rejected). No lens/focal/day/time data. |
-| `fixtures/sample.lrcat`, `fixtures/sample.csv` | **Synthetic** (seeded, made up) Lightroom-schema SQLite + exiftool-style CSV. Planted truths are asserted in `tests/`. |
-| `web/data/stats.json` | **Demo** = real aggregates overlaid with sample values for what the aggregates lack. Every field has a `provenance` tag (`real`/`sample`/`fixture`); cards show a "SAMPLE DATA" chip for any non-real field, and the page shows a banner. Chips disappear when `meta.label == "real"`. |
-| `web/data/stats.fixture-2026.json` | Full fixture ingest. |
-| `web/data/stats.fixture-2025-phone-only.json` | Fixture ingest of the phone-only year, to exercise graceful degradation. |
+| `data/real/photo-timeline-aggregates.json` | **Real** monthly aggregates scraped from Kunal's public https://bawejakunal.github.io/photo-timeline/ (month × source × device × count × rejected). The public page does **not** load this. |
+| `fixtures/sample.lrcat`, `fixtures/sample.csv` | **Synthetic** (seeded) Lightroom-schema SQLite + exiftool-style CSV. Copied into `web/fixtures/` for the in-browser sample button. |
+| `web/data/stats.json` | **Demo** mix used only by the local CLI (`?data=`). |
 
 ## How stats are defined
 
 - **Lightroom catalog**: `Adobe_images` ⨝ `AgHarvestedExifMetadata` ⨝ `AgInternedExifCameraModel` / `AgInternedExifLens`.
-  Virtual copies (`copyName` set) and videos are dropped. `pick = -1` → rejected, `1` → picked. Opened read-only.
-- **Keep rate** = not rejected ÷ total (same definition as the timeline site). `null` when nothing that year was culled.
-- **Golden hour** = capture time within 60 min after sunrise or before sunset, NOAA sun equation. Uses per-photo GPS
-  if present, else San Francisco. Camera clock is assumed local civil time. Approximate (±a few min).
+  Virtual copies (`copyName` set) and videos are dropped. `pick = -1` → rejected, `1` → picked.
+- **Keep rate** = not rejected ÷ total. `null` when nothing that year was culled.
+- **Golden hour** = capture time within 60 min after sunrise or before sunset, NOAA sun equation. Uses per-photo GPS if present, else a user-adjustable default (San Francisco). Camera clock is assumed local civil time.
 - **Favorite focal length** = most common rounded focal length on cameras (phone/glasses focal lengths are excluded).
 - **Streak** = longest run of consecutive calendar days with ≥1 photo inside the year.
-- **Phone-only year** (no dedicated-camera frames): title becomes "pocket year", lens/focal/keep cards fall back to
-  honest explanatory states, YoY says "back behind the camera" when the next year has a camera.
+- **Phone-only year** (no dedicated-camera frames): title becomes "pocket year"; lens/focal/keep cards fall back to honest explanatory states.
 
-## Real input needed
-
-Best: a copy of the Lightroom Classic catalog (`.lrcat`, SQLite) — it holds the reject/pick flags, lens and
-GPS. Quit Lightroom, copy `Lightroom Catalog.lrcat` (default `~/Pictures/Lightroom/` on macOS), and
-`photo-wrapped ingest` it. Alternative: an exiftool CSV (reject flags only present if Lightroom wrote XMP):
-
-```bash
-exiftool -csv -n -r -ext cr2 -ext cr3 -ext arw -ext nef -ext dng -ext jpg \
-  -DateTimeOriginal -Model -LensModel -FocalLength -Rating -GPSLatitude -GPSLongitude /path/to/photos > photos.csv
-```
-
-Real inputs (`*.lrcat`, `real-input/`) are git-ignored; only the synthetic `fixtures/sample.lrcat` is tracked.
+The TypeScript-free JS port (`web/js/ingest.js`, `stats.js`, `sun.js`, `devices.js`) is checked against the Python ingest on both fixtures.
 
 ## Tests
 
 ```bash
 uv run --with pytest --with-editable . pytest -q
+node tests/js/compare.mjs     # browser stats == Python stats on sample.lrcat and sample.csv
 ```

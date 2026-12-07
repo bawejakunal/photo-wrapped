@@ -1,0 +1,18 @@
+name: Tests
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Python ingest tests
+        run: uv run --with pytest --with-editable . pytest -q
+      - name: JS stats match Python on fixtures
+        run: node tests/js/compare.mjs
