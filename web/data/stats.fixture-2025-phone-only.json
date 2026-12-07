@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "meta": {
+    "year": 2025,
+    "prev_year": 2024,
+    "label": "fixture",
+    "owner": "Kunal Baweja",
+    "location": "San Francisco",
+    "generated": "2026-12-07T04:51:47+00:00",
+    "source": {
+      "type": "lrcat",
+      "file": "sample.lrcat",
+      "synthetic": true
+    },
+    "notes": [
+      "No reject/pick/rating flags found for this year; keep rate unavailable.",
+      "No lens metadata for this year."
+    ]
+  },
+  "provenance": {
+    "total": "fixture",
+    "months": "fixture",
+    "busiest_month": "fixture",
+    "busiest_day": "fixture",
+    "keep": "fixture",
+    "top_bodies": "fixture",
+    "top_lenses": "fixture",
+    "focal": "fixture",
+    "golden_hour": "fixture",
+    "streak": "fixture",
+    "yoy": "fixture"
+  },
+  "total": 291,
+  "active_days": 199,
+  "phone_only": true,
+  "kinds": {
+    "phone": 213,
+    "glasses": 78
+  },
+  "months": [
+    33,
+    20,
+    30,
+    26,
+    30,
+    15,
+    23,
+    17,
+    38,
+    16,
+    22,
+    21
+  ],
+  "busiest_month": {
+    "name": "September",
+    "index": 8,
+    "count": 38,
+    "share": 0.1306
+  },
+  "busiest_day": {
+    "date": "2025-09-22",
+    "weekday": "Monday",
+    "count": 5
+  },
+  "keep": {
+    "kept": 291,
+    "rejected": 0,
+    "picked": 0,
+    "rate": null
+  },
+  "top_bodies": [
+    {
+      "name": "Pixel 9 Pro XL",
+      "count": 213,
+      "share": 0.732
+    },
+    {
+      "name": "Ray-Ban Meta Smart Glasses",
+      "count": 78,
+      "share": 0.268
+    }
+  ],
+  "top_lenses": [],
+  "lens_coverage": 0.0,
+  "focal": null,
+  "golden_hour": {
+    "share": 0.2027,
+    "count": 59,
+    "of": 291,
+    "method": "San Francisco sun times; golden hour = 60 min after sunrise / before sunset",
+    "gps_photos": 0
+  },
+  "streak": {
+    "days": 8,
+    "start": "2025-01-21",
+    "end": "2025-01-28"
+  },
+  "yoy": {
+    "cur": {
+      "year": 2025,
+      "total": 291,
+      "camera_total": 0,
+      "phone_total": 213,
+      "glasses_total": 78,
+      "phone_only": true,
+      "top_body": {
+        "name": "Pixel 9 Pro XL",
+        "count": 213,
+        "share": 0.732
+      },
+      "keep_rate": null,
+      "active_days": 199,
+      "busiest_month": "September",
+      "months": [
+        33,
+        20,
+        30,
+        26,
+        30,
+        15,
+        23,
+        17,
+        38,
+        16,
+        22,
+        21
+      ]
+    },
+    "prev": null
+  }
+}

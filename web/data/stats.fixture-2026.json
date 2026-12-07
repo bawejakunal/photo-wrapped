@@ -1,0 +1,218 @@
+{
+  "schema": 1,
+  "meta": {
+    "year": 2026,
+    "prev_year": 2025,
+    "label": "fixture",
+    "owner": "Kunal Baweja",
+    "location": "San Francisco",
+    "generated": "2026-12-07T04:51:47+00:00",
+    "source": {
+      "type": "lrcat",
+      "file": "sample.lrcat",
+      "synthetic": true
+    },
+    "notes": []
+  },
+  "provenance": {
+    "total": "fixture",
+    "months": "fixture",
+    "busiest_month": "fixture",
+    "busiest_day": "fixture",
+    "keep": "fixture",
+    "top_bodies": "fixture",
+    "top_lenses": "fixture",
+    "focal": "fixture",
+    "golden_hour": "fixture",
+    "streak": "fixture",
+    "yoy": "fixture"
+  },
+  "total": 521,
+  "active_days": 28,
+  "phone_only": false,
+  "kinds": {
+    "camera": 515,
+    "phone": 6
+  },
+  "months": [
+    0,
+    101,
+    56,
+    54,
+    97,
+    46,
+    41,
+    25,
+    45,
+    56,
+    0,
+    0
+  ],
+  "busiest_month": {
+    "name": "February",
+    "index": 1,
+    "count": 101,
+    "share": 0.1939
+  },
+  "busiest_day": {
+    "date": "2026-02-14",
+    "weekday": "Saturday",
+    "count": 61
+  },
+  "keep": {
+    "kept": 217,
+    "rejected": 304,
+    "picked": 28,
+    "rate": 0.4165
+  },
+  "top_bodies": [
+    {
+      "name": "Canon EOS 6D Mark II",
+      "count": 515,
+      "share": 0.9885
+    },
+    {
+      "name": "Pixel 9 Pro XL",
+      "count": 6,
+      "share": 0.0115
+    }
+  ],
+  "top_lenses": [
+    {
+      "name": "EF24-105mm f/4L IS USM",
+      "count": 296,
+      "share": 0.5748
+    },
+    {
+      "name": "EF50mm f/1.8 STM",
+      "count": 148,
+      "share": 0.2874
+    },
+    {
+      "name": "EF70-200mm f/4L USM",
+      "count": 71,
+      "share": 0.1379
+    }
+  ],
+  "lens_coverage": 0.9885,
+  "focal": {
+    "favorite_mm": 50,
+    "favorite_count": 176,
+    "favorite_share": 0.3417,
+    "style": "standard",
+    "with_data": 515,
+    "buckets": [
+      {
+        "label": "≤24",
+        "name": "ultra-wide",
+        "count": 66,
+        "share": 0.1282
+      },
+      {
+        "label": "25–35",
+        "name": "wide",
+        "count": 108,
+        "share": 0.2097
+      },
+      {
+        "label": "36–50",
+        "name": "standard",
+        "count": 176,
+        "share": 0.3417
+      },
+      {
+        "label": "51–85",
+        "name": "portrait",
+        "count": 72,
+        "share": 0.1398
+      },
+      {
+        "label": "86–135",
+        "name": "short tele",
+        "count": 78,
+        "share": 0.1515
+      },
+      {
+        "label": "136+",
+        "name": "telephoto",
+        "count": 15,
+        "share": 0.0291
+      }
+    ],
+    "top_bucket": "36–50"
+  },
+  "golden_hour": {
+    "share": 0.3013,
+    "count": 157,
+    "of": 521,
+    "method": "San Francisco sun times; golden hour = 60 min after sunrise / before sunset",
+    "gps_photos": 0
+  },
+  "streak": {
+    "days": 8,
+    "start": "2026-05-02",
+    "end": "2026-05-09"
+  },
+  "yoy": {
+    "cur": {
+      "year": 2026,
+      "total": 521,
+      "camera_total": 515,
+      "phone_total": 6,
+      "glasses_total": 0,
+      "phone_only": false,
+      "top_body": {
+        "name": "Canon EOS 6D Mark II",
+        "count": 515,
+        "share": 0.9885
+      },
+      "keep_rate": 0.4165,
+      "active_days": 28,
+      "busiest_month": "February",
+      "months": [
+        0,
+        101,
+        56,
+        54,
+        97,
+        46,
+        41,
+        25,
+        45,
+        56,
+        0,
+        0
+      ]
+    },
+    "prev": {
+      "year": 2025,
+      "total": 291,
+      "camera_total": 0,
+      "phone_total": 213,
+      "glasses_total": 78,
+      "phone_only": true,
+      "top_body": {
+        "name": "Pixel 9 Pro XL",
+        "count": 213,
+        "share": 0.732
+      },
+      "keep_rate": null,
+      "active_days": 199,
+      "busiest_month": "September",
+      "months": [
+        33,
+        20,
+        30,
+        26,
+        30,
+        15,
+        23,
+        17,
+        38,
+        16,
+        22,
+        21
+      ]
+    }
+  }
+}

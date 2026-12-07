@@ -1,0 +1,87 @@
+@font-face{font-family:"Bricolage";src:url(fonts/BricolageGrotesque.ttf);font-weight:200 800;font-stretch:75% 100%}
+@font-face{font-family:"InterL";src:url(fonts/Inter.ttf);font-weight:100 900}
+:root{--W:1080px;--H:1350px;--s:.4}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0b0b0f;color:#fff;font-family:"InterL",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+
+/* ---------- page chrome (hidden in export mode) ---------- */
+#bar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:12px 20px;background:rgba(11,11,15,.88);backdrop-filter:blur(10px);border-bottom:1px solid #22222b;font-size:14px}
+#bar .brand b{letter-spacing:.14em;font-family:"Bricolage";font-weight:800}
+#bar .brand span{color:#ff9f43;font-weight:700;margin-left:6px}
+#bar button,#bar select{background:#16161d;color:#ddd;border:1px solid #2c2c38;border-radius:999px;padding:7px 14px;font:inherit;cursor:pointer}
+#bar button.on{background:#fff;color:#000;border-color:#fff}
+#banner{margin:14px 20px 0;padding:10px 14px;border-radius:10px;background:#2a2108;border:1px solid #6b5316;color:#ffd479;font-size:13px;line-height:1.45}
+#banner:empty{display:none}
+#deck{display:flex;flex-wrap:wrap;gap:22px;padding:22px 20px 60px;justify-content:center}
+.slot{width:calc(var(--W)*var(--s));height:calc(var(--H)*var(--s));flex:none;border-radius:calc(28px*var(--s));overflow:hidden;box-shadow:0 10px 40px #0008}
+body.export #bar,body.export #banner{display:none}
+body.export #deck{display:block;padding:0}
+body.export .slot{margin:0 0 40px;border-radius:0;box-shadow:none}
+
+/* ---------- card (1080 × --H, authored in px) ---------- */
+.card{--a:#ff9f43;--b1:#1a0f2e;--b2:#07070c;--glow:#ff6a3d55;
+  width:var(--W);height:var(--H);transform:scale(var(--s));transform-origin:0 0;position:relative;overflow:hidden;
+  padding:84px 84px 76px;display:flex;flex-direction:column;
+  background:radial-gradient(900px 700px at 100% 0%,var(--glow),transparent 70%),
+             radial-gradient(800px 800px at 0% 100%,color-mix(in srgb,var(--a) 14%,transparent),transparent 70%),
+             linear-gradient(165deg,var(--b1),var(--b2));
+  font-family:"InterL",system-ui,sans-serif}
+.card::before{content:"";position:absolute;inset:34px;border:2px solid #ffffff14;border-radius:34px;pointer-events:none}
+/* viewfinder corner marks */
+.card .vf{position:absolute;width:46px;height:46px;border:6px solid var(--a);opacity:.9;pointer-events:none}
+.vf.tl{left:58px;top:58px;border-right:0;border-bottom:0}.vf.tr{right:58px;top:58px;border-left:0;border-bottom:0}
+.vf.bl{left:58px;bottom:58px;border-right:0;border-top:0}.vf.br{right:58px;bottom:58px;border-left:0;border-top:0}
+.card>*{position:relative}
+.top{display:flex;justify-content:space-between;align-items:center;margin:14px 20px 0;font-size:26px;letter-spacing:.2em;font-weight:700;color:#ffffffb0;text-transform:uppercase}
+.top .frame{font-variant-numeric:tabular-nums}
+.chip{position:absolute;right:70px;top:138px;z-index:3;background:#ffc94d;color:#2b1d00;font-weight:800;font-size:22px;letter-spacing:.08em;
+  padding:8px 16px;border-radius:999px;transform:rotate(3deg);box-shadow:0 4px 18px #0006}
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 20px;margin-top:10px;min-height:0}
+.foot{display:flex;justify-content:space-between;align-items:flex-end;margin:0 20px;font-size:24px;color:#ffffff80;letter-spacing:.04em}
+.foot b{color:#fff;font-weight:700}
+.foot .src{max-width:620px;text-align:right;font-size:21px;line-height:1.35}
+
+.kicker{font-size:34px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--a)}
+.h1,.big,.huge{font-family:"Bricolage",sans-serif;font-weight:800;line-height:.88;letter-spacing:-.03em}
+.huge{font-size:360px;color:var(--a)}
+.big{font-size:230px;color:var(--a)}
+.h1{font-size:132px}
+.h2{font-family:"Bricolage",sans-serif;font-weight:800;font-size:92px;line-height:.95;letter-spacing:-.02em}
+.lede{font-size:44px;line-height:1.25;color:#ffffffd8;font-weight:500;margin-top:30px}
+.lede b{color:#fff;font-weight:800}
+.muted{color:#ffffff90}
+.sp{height:44px}.sp2{height:70px}
+.note{font-size:26px;line-height:1.4;color:#ffffff80;margin-top:26px}
+svg{display:block;overflow:visible}
+svg text{font-family:"InterL",sans-serif}
+
+.rows{display:flex;flex-direction:column;gap:20px}
+.row{display:flex;align-items:center;gap:20px;font-size:34px}
+.row .n{width:42px;color:var(--a);font-family:"Bricolage";font-weight:800;font-size:44px}
+.row .t{flex:1;font-weight:600;line-height:1.15}
+.row .v{color:#ffffff90;font-variant-numeric:tabular-nums;font-size:30px}
+.pillbar{height:14px;border-radius:99px;background:#ffffff18;overflow:hidden;margin-top:12px}
+.pillbar i{display:block;height:100%;background:var(--a);border-radius:99px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.tile{background:#ffffff0f;border:2px solid #ffffff16;border-radius:30px;padding:28px 30px;min-height:178px;display:flex;flex-direction:column;justify-content:space-between}
+.tile .k{font-size:22px;letter-spacing:.14em;text-transform:uppercase;color:#ffffff80;font-weight:700}
+.tile .v{font-family:"Bricolage";font-weight:800;font-size:68px;line-height:1;letter-spacing:-.02em;margin-top:10px}
+.tile .s{font-size:24px;color:#ffffff90;margin-top:8px}
+.tile .v.sm{font-size:44px;line-height:1.05}
+
+/* per-card palettes */
+.c-title  {--a:#ffb454;--b1:#251445;--b2:#07070d;--glow:#ff7a3d66}
+.c-month  {--a:#ff6b4a;--b1:#2c0f12;--b2:#080506;--glow:#ff3d3d55}
+.c-gear   {--a:#3be0c0;--b1:#06242a;--b2:#04080a;--glow:#12c9a455}
+.c-keep   {--a:#ff5fb0;--b1:#2b0c2f;--b2:#08050a;--glow:#c43dff55}
+.c-focal  {--a:#5ea0ff;--b1:#0a1a44;--b2:#04060e;--glow:#2d6bff55}
+.c-golden {--a:#ffc93c;--b1:#34180a;--b2:#0a0604;--glow:#ff9a1f66}
+.c-streak {--a:#b6f24a;--b1:#102506;--b2:#050803;--glow:#7fd61a44}
+.c-yoy    {--a:#7c8cff;--b1:#14143c;--b2:#05050c;--glow:#4a4aff55}
+.c-sum    {--a:#ffffff;--b1:#15151c;--b2:#050507;--glow:#ffffff22}
+
+/* 9:16 variant: more air */
+body.fmt-story .sp{height:84px}body.fmt-story .sp2{height:130px}
+body.fmt-story .lede{font-size:48px;margin-top:38px}
+body.fmt-story .tiles{gap:28px}body.fmt-story .tile{min-height:230px}

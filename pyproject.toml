@@ -1,0 +1,27 @@
+[project]
+name = "photo-wrapped"
+version = "0.1.0"
+description = "Spotify-Wrapped-style shareable cards for photographers, built from a Lightroom catalog or EXIF CSV"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = [
+    "tzdata>=2024.1",
+    "playwright>=1.45",   # only used by `photo-wrapped render` (uses system Chrome/Chromium)
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+photo-wrapped = "photo_wrapped.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/photo_wrapped"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
