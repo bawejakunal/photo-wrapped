@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Photo Wrapped</title>
-<meta name="description" content="Your year in photographs, as shareable cards. A Lightroom catalog never leaves this browser.">
+<meta name="description" content="Your year in photographs, as shareable cards. Photos and catalogs never leave this browser.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -22,27 +22,43 @@
   </div>
 </header>
 
+<div id="progress" hidden>
+  <p id="progress-label"></p>
+  <div class="bar"><i id="progress-fill"></i></div>
+</div>
+
 <section id="intro">
   <h1>Your year, wrapped.</h1>
   <p class="lede-page"><b>Nothing is uploaded.</b> Cards stay on this device.</p>
 
-  <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose a Lightroom catalog or CSV">
-    <input id="file" type="file" accept=".lrcat,.csv,.sqlite,.db,text/csv" hidden>
-    <div class="drop-actions">
-      <button type="button" id="pick" class="btn">Choose file</button>
-      <button type="button" id="sample" class="btn ghost">Try sample</button>
+  <div class="sources">
+    <div id="drop-photos" class="drop" tabindex="0" role="button" aria-label="Choose photos from your camera roll">
+      <div class="drop-kicker">Phone photos</div>
+      <input id="photos" type="file" multiple accept="image/*" hidden>
+      <div class="drop-actions">
+        <button type="button" id="pick-photos" class="btn">Choose photos</button>
+        <button type="button" id="sample-photos" class="btn ghost">Try sample</button>
+      </div>
+      <p class="drop-sub">JPEG or HEIC from your camera roll. Drag images here on desktop.</p>
     </div>
-    <p class="drop-sub">Lightroom Classic <code>.lrcat</code> or exiftool <code>.csv</code></p>
+    <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose a Lightroom catalog or CSV">
+      <div class="drop-kicker">Lightroom</div>
+      <input id="file" type="file" accept=".lrcat,.csv,.sqlite,.db,text/csv" hidden>
+      <div class="drop-actions">
+        <button type="button" id="pick" class="btn ghost">Choose file</button>
+        <button type="button" id="sample" class="btn ghost">Try sample</button>
+      </div>
+      <p class="drop-sub">Classic <code>.lrcat</code> or exiftool <code>.csv</code></p>
+    </div>
   </div>
-
   <details class="disclose">
     <summary>How this works</summary>
-    <p>This page is static files. Your catalog is read in this browser with SQLite compiled to WebAssembly — no server, no account, no analytics.</p>
-    <p>Quit Lightroom, then copy <code>Lightroom Catalog.lrcat</code> (often <code>~/Pictures/Lightroom/</code> on macOS). Very large catalogs may run out of memory on a phone; you’ll get a warning first.</p>
+    <p>This page is static files. Phone photos are read for EXIF only (capture time, camera, lens, GPS if present) — the pixels are not uploaded. A Lightroom catalog is parsed with SQLite compiled to WebAssembly. No server, no account, no analytics.</p>
+    <p>On iPhone use <b>Choose photos</b> (Files / Photos). On Android, Chrome’s picker works the same. Very large Lightroom catalogs may run out of memory on a phone; you’ll get a warning first.</p>
   </details>
   <details class="disclose">
     <summary>No Lightroom?</summary>
-    <p>Export an exiftool CSV. Reject flags only exist if Lightroom wrote them to XMP.</p>
+    <p>Use <b>Choose photos</b> above — no catalog needed. Or export an exiftool CSV. Reject flags only exist if Lightroom wrote them to XMP.</p>
     <pre>exiftool -csv -n -r -ext cr2 -ext cr3 -ext arw -ext nef -ext dng -ext jpg \
   -DateTimeOriginal -Model -LensModel -FocalLength -Rating -Pick \
   -GPSLatitude -GPSLongitude /path/to/photos &gt; photos.csv</pre>
@@ -86,7 +102,7 @@
       <label>Your name
         <input id="owner" type="text" maxlength="40" placeholder="Your name" value="" autocomplete="nickname">
       </label>
-      <label>Golden-hour city
+      <label class="loc-for-catalog">Golden-hour city
         <select id="loc">
           <option value="37.7749,-122.4194,San Francisco" selected>San Francisco</option>
           <option value="40.7128,-74.0060,New York">New York</option>
@@ -96,9 +112,9 @@
           <option value="custom">Custom…</option>
         </select>
       </label>
-      <label class="custom-loc" hidden>Latitude <input id="lat" type="number" step="0.0001" value="37.7749"></label>
-      <label class="custom-loc" hidden>Longitude <input id="lon" type="number" step="0.0001" value="-122.4194"></label>
-      <label class="custom-loc" hidden>Place name <input id="locname" type="text" value="San Francisco" maxlength="40"></label>
+      <label class="custom-loc loc-for-catalog" hidden>Latitude <input id="lat" type="number" step="0.0001" value="37.7749"></label>
+      <label class="custom-loc loc-for-catalog" hidden>Longitude <input id="lon" type="number" step="0.0001" value="-122.4194"></label>
+      <label class="custom-loc loc-for-catalog" hidden>Place name <input id="locname" type="text" value="San Francisco" maxlength="40"></label>
     </div>
     <p class="loc-hint" id="loc-hint">Per-photo GPS is used when Lightroom stored it; otherwise this city. Camera clocks are treated as local civil time.</p>
     <div class="sheet-block">
@@ -118,10 +134,12 @@
       <span id="dl-status" class="dl-status"></span>
     </div>
     <div class="sheet-block">
-      <span class="sheet-label">Load another catalog</span>
+      <span class="sheet-label" id="load-label">Load something else</span>
       <div class="drop-actions">
-        <button type="button" id="pick-again" class="btn ghost">Choose file</button>
-        <button type="button" id="sample-again" class="btn ghost">Try sample</button>
+        <button type="button" id="pick-photos-again" class="btn ghost">Choose photos</button>
+        <button type="button" id="pick-again" class="btn ghost">Choose catalog</button>
+        <button type="button" id="sample-again" class="btn ghost">Sample catalog</button>
+        <button type="button" id="sample-photos-again" class="btn ghost">Sample photos</button>
       </div>
     </div>
   </div>

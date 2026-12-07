@@ -12,8 +12,9 @@ export function captionFor(stats) {
   if (stats.empty) return `No photos in ${y || "that year"}.`;
   const n = Number(stats.total).toLocaleString("en-US");
   const month = stats.busiest_month?.name;
-  if (n && y && month) return `${n} frames in ${y}. ${month} was the peak.`;
-  if (n && y) return `${n} frames in ${y}.`;
+  const noun = stats.meta?.noun || "frames";
+  if (n && y && month) return `${n} ${noun} in ${y}. ${month} was the peak.`;
+  if (n && y) return `${n} ${noun} in ${y}.`;
   return "My year in photographs, wrapped.";
 }
 

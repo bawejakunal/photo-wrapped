@@ -66,6 +66,37 @@ function bump(map, key, n = 1) {
   map.set(key, (map.get(key) || 0) + n);
 }
 
+/** Clock-time stand-in when a phone photo has no GPS (sunrise/sunset unknown). */
+export function isClockGoldenHour(hour) {
+  return (hour >= 6 && hour < 8) || (hour >= 17 && hour < 19);
+}
+
+export function isNightOwlHour(hour) {
+  return hour >= 22 || hour < 5;
+}
+
+const PLACES_MIN_GPS = 8;
+const PLACE_CELL = 0.15; // ~16 km
+
+function placesFrom(rs) {
+  const gps = rs.filter((r) => r.lat != null && r.lon != null);
+  if (gps.length < PLACES_MIN_GPS) return null;
+  const cells = new Map();
+  for (const r of gps) {
+    const la = Math.round(r.lat / PLACE_CELL) * PLACE_CELL;
+    const lo = Math.round(r.lon / PLACE_CELL) * PLACE_CELL;
+    bump(cells, `${la.toFixed(2)},${lo.toFixed(2)}`);
+  }
+  const top = [...cells.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3)
+    .map(([cell, count]) => ({ cell, count, share: pyRound(count / gps.length, 4) }));
+  return {
+    gps_photos: gps.length,
+    share: pyRound(gps.length / rs.length, 4),
+    clusters: cells.size,
+    top,
+  };
+}
+
 export function yearSummary(recs, year) {
   const rs = recs.filter((r) => r.time.getUTCFullYear() === year);
   if (!rs.length) return null;
@@ -103,6 +134,7 @@ export function compute(recs, year, prevYear = null, opts = {}) {
   const lon = opts.lon ?? SF[1];
   const label = opts.label ?? "real";
   const source = opts.source ?? {};
+  const photos = source.kind === "photos";
   const location = opts.location ?? "San Francisco";
   const owner = opts.owner ?? "";
   prevYear = prevYear != null ? prevYear : year - 1;
@@ -148,8 +180,10 @@ export function compute(recs, year, prevYear = null, opts = {}) {
 
   const focalRs = [];
   for (const r of rs) {
-    if (r.focal && ["camera", "unknown"].includes(kind(r.body))) {
-      focalRs.push(pyRound(r.focal, 0));
+    const mm = r.focal35 ?? r.focal;
+    if (!mm) continue;
+    if (photos || ["camera", "unknown"].includes(kind(r.body))) {
+      focalRs.push(pyRound(mm, 0));
     }
   }
   let focal = null;
@@ -175,24 +209,45 @@ export function compute(recs, year, prevYear = null, opts = {}) {
     };
   }
 
-  let gTotal = 0, gHit = 0, gpsUsed = 0;
+  let gTotal = 0, gHit = 0, gpsUsed = 0, clockUsed = 0, night = 0;
   for (const r of rs) {
+    const hour = r.time.getUTCHours();
+    if (isNightOwlHour(hour)) night += 1;
     const hasGps = r.lat != null && r.lon != null;
-    const la = hasGps ? r.lat : lat;
-    const lo_ = hasGps ? r.lon : lon;
-    if (r.lat != null) gpsUsed += 1;
-    const g = isGoldenHour(r.time, la, lo_);
+    let g;
+    if (hasGps) {
+      gpsUsed += 1;
+      g = isGoldenHour(r.time, r.lat, r.lon);
+    } else if (photos) {
+      clockUsed += 1;
+      g = isClockGoldenHour(hour);
+    } else {
+      g = isGoldenHour(r.time, lat, lon);
+    }
     if (g == null) continue;
     gTotal += 1;
     gHit += g ? 1 : 0;
+  }
+  let goldenMethod;
+  if (photos) {
+    if (gpsUsed && clockUsed) {
+      goldenMethod = "Sun position when GPS is present; otherwise 6–8am and 5–7pm by the camera clock (sunrise/sunset unknown).";
+    } else if (gpsUsed) {
+      goldenMethod = "Per-photo GPS sun times; golden hour = 60 min after sunrise / before sunset.";
+    } else {
+      goldenMethod = "Clock time (6–8am and 5–7pm); no GPS, so sunrise/sunset were not computed. Phone pickers often strip location.";
+    }
+  } else {
+    goldenMethod = (gpsUsed ? "per-photo GPS where present, else " : "") +
+      `${location} sun times; golden hour = 60 min after sunrise / before sunset`;
   }
   const golden = {
     share: gTotal ? pyRound(gHit / gTotal, 4) : null,
     count: gHit,
     of: gTotal,
-    method: (gpsUsed ? "per-photo GPS where present, else " : "") +
-      `${location} sun times; golden hour = 60 min after sunrise / before sunset`,
+    method: goldenMethod,
     gps_photos: gpsUsed,
+    clock_photos: photos ? clockUsed : undefined,
   };
 
   const kinds = new Map();
@@ -227,12 +282,37 @@ export function compute(recs, year, prevYear = null, opts = {}) {
     yoy: { cur, prev },
   });
 
+  if (photos) {
+    const fronts = rs.filter((r) => r.lensKind === "front" || r.lens === "front camera").length;
+    out.selfies = { count: fronts, share: pyRound(fronts / total, 4), of: total };
+    out.time_of_day = {
+      golden_hour: golden,
+      night_owl: { count: night, share: pyRound(night / total, 4), of: total },
+    };
+    const places = placesFrom(rs);
+    if (places) out.places = places;
+    out.meta.noun = "photos";
+    out.meta.hide_keep = true;
+    const fileDates = rs.filter((r) => r.dateSource === "file").length;
+    if (fileDates) {
+      out.meta.notes.push(
+        `Timestamps for ${fileDates.toLocaleString("en-US")} photo${fileDates === 1 ? "" : "s"} came from the file date (less reliable than EXIF DateTimeOriginal).`,
+      );
+    }
+    if (!gpsUsed) {
+      out.meta.notes.push("No GPS in this selection — Places is hidden. iOS and Android pickers often strip location.");
+    }
+    if (!prev) {
+      out.meta.notes.push(`Year-over-year is hidden unless the selection also includes ${prevYear}.`);
+    }
+  }
+
   const P = out.provenance;
   for (const k of ["total", "months", "busiest_month", "busiest_day", "keep", "top_bodies", "top_lenses",
     "focal", "golden_hour", "streak", "yoy"]) {
     P[k] = label;
   }
-  if (cur.keep_rate == null) {
+  if (cur.keep_rate == null && !photos) {
     out.meta.notes.push("No reject/pick/rating flags found for this year; keep rate unavailable.");
   }
   if (!lensN) {

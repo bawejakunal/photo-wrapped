@@ -5,6 +5,8 @@ import { SF } from "./js/sun.js";
 import {
   canShareFiles, captionFor, linkedInIntentUrl, pageShareUrl, pngFileName, tweetIntentUrl,
 } from "./js/share.js";
+import { imageFilesOf, ingestPhotoFiles, isCatalogFile, isImageFile, readingLabel } from "./js/photos.js";
+import { paletteFromFiles } from "./js/palette.js";
 import * as Cards from "./cards.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -18,6 +20,8 @@ let sourceMeta = {};
 let sampleMode = false;
 let currentIndex = 0;
 let pendingShare = null; // { blob, file, name }
+let lastPalette = null;
+let lastPhotoFiles = null;
 
 function isPhoneViewport() {
   return window.matchMedia("(max-width: 768px)").matches;
@@ -43,6 +47,21 @@ function flashOk(msg) {
 function setDlStatus(msg) {
   const el = $("#dl-status");
   if (el) el.textContent = msg || "";
+}
+
+function setProgress(done, total, label) {
+  const wrap = $("#progress");
+  const fill = $("#progress-fill");
+  const text = $("#progress-label");
+  if (!wrap) return;
+  if (total == null) {
+    wrap.hidden = true;
+    if (fill) fill.style.width = "0%";
+    return;
+  }
+  wrap.hidden = false;
+  if (text) text.textContent = label || readingLabel(done, total);
+  if (fill) fill.style.width = `${total ? Math.min(100, (done / total) * 100) : 0}%`;
 }
 
 function locOpts() {
@@ -139,11 +158,24 @@ function recompute() {
   const stats = compute(records, year, prev, {
     ...loc, label, owner, source: sourceMeta,
   });
+  if (lastPalette) stats.palette = lastPalette;
+  const photos = sourceMeta.kind === "photos";
+  document.body.classList.toggle("source-photos", photos);
+  const hint = $("#loc-hint");
+  if (hint) {
+    hint.textContent = photos
+      ? "Golden hour uses GPS sun times when a photo has coordinates; otherwise 6–8am and 5–7pm by the camera clock. Phone pickers often strip GPS."
+      : "Per-photo GPS is used when Lightroom stored it; otherwise this city. Camera clocks are treated as local civil time.";
+  }
   const bannerHtml = sampleMode
-    ? `<b>Sample data.</b> Not a real catalog — drop your own <code>.lrcat</code> to replace it.`
-    : (stats.meta.notes || []).length
-      ? stats.meta.notes.map((n) => `<span>${escapeHtml(n)}</span>`).join(" ")
-      : "";
+    ? photos
+      ? `<b>Sample photos.</b> Synthetic JPEGs with EXIF — choose your own photos to replace them. Nothing is uploaded.`
+      : `<b>Sample data.</b> Not a real catalog — drop your own <code>.lrcat</code> to replace it.`
+    : photos
+      ? `<b>Nothing was uploaded.</b> ${(stats.meta.notes || []).map((n) => `<span>${escapeHtml(n)}</span>`).join(" ")}`
+      : (stats.meta.notes || []).length
+        ? stats.meta.notes.map((n) => `<span>${escapeHtml(n)}</span>`).join(" ")
+        : "";
   Cards.render(stats, { downloads: false, bannerHtml });
   $("#yr").textContent = year;
   currentIndex = 0;
@@ -170,6 +202,10 @@ function applyRecords(recs, meta) {
   records = recs;
   sourceMeta = meta;
   sampleMode = meta.sample === true;
+  if (meta.kind !== "photos") {
+    lastPalette = null;
+    lastPhotoFiles = null;
+  }
   const years = yearsOf(recs);
   fillYears(years);
   document.body.classList.remove("ingest-failed");
@@ -192,6 +228,7 @@ function beginIngest() {
   document.body.classList.remove("ingest-failed");
   setDlStatus("");
   $("#phone-warn").hidden = true;
+  setProgress(null);
 }
 
 async function ingestFile(file) {
@@ -262,21 +299,85 @@ async function ingestFile(file) {
   applyRecords(recs, { type: "lrcat", file: name, records: recs.length });
 }
 
+async function ingestPhotos(fileList, { sample = false } = {}) {
+  beginIngest();
+  const files = imageFilesOf(fileList);
+  lastPhotoFiles = files;
+  lastPalette = null;
+  setStatus("");
+  const result = await ingestPhotoFiles(files, {
+    onProgress: ({ done, total, label }) => setProgress(done, total, label),
+  });
+  const meta = {
+    kind: "photos",
+    type: "photos",
+    records: result.recs.length,
+    skipped: result.skipped,
+    dateFallback: result.dateFallback,
+    sample,
+  };
+  applyRecords(result.recs, meta);
+  setProgress(0, 1, "Sampling colors…");
+  try {
+    const pal = await paletteFromFiles(files, {
+      onProgress: ({ done, total }) => setProgress(done, total, `Sampling colors ${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")}`),
+    });
+    if (pal) {
+      lastPalette = pal;
+      recompute();
+      requestAnimationFrame(() => goToCard(currentIndex));
+    }
+  } catch {
+    /* optional card */
+  }
+  setProgress(null);
+}
+
+async function loadSamplePhotos() {
+  beginIngest();
+  setStatus("Loading bundled sample photos…");
+  try {
+    const man = await (await fetch("fixtures/photos/manifest.json", { cache: "no-store" })).json();
+    const files = (await Promise.all(man.files.map(async (row) => {
+      const r = await fetch(`fixtures/photos/${row.file}`, { cache: "no-store" });
+      if (!r.ok) return null;
+      const blob = await r.blob();
+      return new File([blob], row.file, {
+        type: "image/jpeg",
+        lastModified: row.lastModified || Date.parse("2026-06-01T12:00:00") || Date.now(),
+      });
+    }))).filter(Boolean);
+    if (!files.length) throw new CatalogError("Sample photos are missing from this build.", "empty");
+    await ingestPhotos(files, { sample: true });
+  } catch (e) {
+    handleError(e);
+  }
+}
+
 function handleError(e) {
   if (!(e instanceof CatalogError)) console.error(e);
   const msg = e instanceof CatalogError ? e.message : (e && e.message) || String(e);
   setStatus(msg, e.code === "memory" ? "warn" : "err");
   setDlStatus("");
+  setProgress(null);
   if ($("#deck")?.children.length) document.body.classList.add("ingest-failed");
 }
 
-async function onFiles(files) {
-  const file = files && files[0];
-  if (!file) return;
+async function onFiles(files, prefer) {
+  const list = [...(files || [])];
+  if (!list.length) return;
+  const images = list.filter(isImageFile);
+  const catalogs = list.filter(isCatalogFile);
   try {
+    if (prefer === "photos" || (images.length && !catalogs.length)) {
+      await ingestPhotos(images.length ? images : list);
+      return;
+    }
+    const file = catalogs[0] || list[0];
     await ingestFile(file);
   } catch (e) {
     handleError(e);
+    setProgress(null);
   }
 }
 
@@ -442,29 +543,40 @@ async function shareCurrent() {
   }
 }
 
-function bindDrop() {
-  const drop = $("#drop");
-  const file = $("#file");
-  const pick = () => file.click();
-  $("#pick").onclick = (e) => { e.stopPropagation(); pick(); };
-  $("#pick-again").onclick = () => pick();
-  drop.addEventListener("click", (e) => {
+function bindOneDrop(el, input, prefer) {
+  if (!el) return;
+  const pick = () => input?.click();
+  el.addEventListener("click", (e) => {
     if (e.target.closest("button") || e.target.closest("input")) return;
     pick();
   });
-  file.onchange = () => { onFiles(file.files); file.value = ""; };
-  $("#sample").onclick = () => loadSample();
-  $("#sample-again").onclick = () => loadSample();
   ["dragenter", "dragover"].forEach((ev) => {
-    drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); });
+    el.addEventListener(ev, (e) => { e.preventDefault(); el.classList.add("over"); });
   });
   ["dragleave", "drop"].forEach((ev) => {
-    drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); });
+    el.addEventListener(ev, (e) => { e.preventDefault(); el.classList.remove("over"); });
   });
-  drop.addEventListener("drop", (e) => onFiles(e.dataTransfer.files));
-  drop.addEventListener("keydown", (e) => {
+  el.addEventListener("drop", (e) => onFiles(e.dataTransfer.files, prefer));
+  el.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); }
   });
+}
+
+function bindDrop() {
+  const file = $("#file");
+  const photos = $("#photos");
+  $("#pick").onclick = (e) => { e.stopPropagation(); file.click(); };
+  $("#pick-again").onclick = () => file.click();
+  $("#pick-photos").onclick = (e) => { e.stopPropagation(); photos.click(); };
+  $("#pick-photos-again").onclick = () => photos.click();
+  file.onchange = () => { onFiles(file.files, "catalog"); file.value = ""; };
+  photos.onchange = () => { onFiles(photos.files, "photos"); photos.value = ""; };
+  $("#sample").onclick = () => loadSample();
+  $("#sample-again").onclick = () => loadSample();
+  $("#sample-photos").onclick = () => loadSamplePhotos();
+  $("#sample-photos-again").onclick = () => loadSamplePhotos();
+  bindOneDrop($("#drop"), file, "catalog");
+  bindOneDrop($("#drop-photos"), photos, "photos");
 }
 
 function bindCarousel() {

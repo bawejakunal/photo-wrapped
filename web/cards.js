@@ -1,6 +1,13 @@
 /* Photo Wrapped — renders stats.json into 9 screenshot-ready cards. */
 export const FORMATS = { portrait: 1350, story: 1920 };
-export const CARD_IDS = ["title", "month", "gear", "keep", "focal", "golden", "streak", "yoy", "sum"];
+export const CARD_IDS = ["title", "month", "gear", "keep", "focal", "golden", "streak", "places", "palette", "yoy", "sum"];
+
+function isPhotos(s = S) {
+  return s?.meta?.source?.kind === "photos" || s?.meta?.hide_keep === true;
+}
+function nounWord(s = S) {
+  return s?.meta?.noun || (isPhotos(s) ? "photos" : "frames");
+}
 
 const $ = (s, r = document) => r.querySelector(s);
 const qs = new URLSearchParams(location.search);
@@ -24,6 +31,7 @@ const shortBody = n => String(n || "").replace(/^Canon EOS /, "EOS ").replace(/^
 const FIELDS = {
   title: ["total", "months"], month: ["busiest_month", "busiest_day", "months"], gear: ["top_bodies", "top_lenses"],
   keep: ["keep"], focal: ["focal"], golden: ["golden_hour"], streak: ["streak"], yoy: ["yoy"],
+  places: ["places"], palette: ["palette"],
   sum: ["total", "busiest_month", "top_bodies", "keep", "focal", "golden_hour", "streak"],
 };
 
@@ -124,105 +132,163 @@ function footName() {
 }
 
 function cards() {
-  const M = S.meta, Y = M.year, N = 9, list = [];
+  const M = S.meta, Y = M.year, list = [];
+  const photos = isPhotos(S);
+  const noun = nounWord(S);
   if (S.empty) return [shell("title", 1, 1, "c-title", "Photo Wrapped", `<div class="h1">No photos in ${Y}</div><p class="lede">Nothing in the input falls in ${Y}. Try another year.</p>`)];
   const cur = S.yoy.cur, prev = S.yoy.prev, phoneOnly = S.phone_only, cam = S.kinds.camera || 0;
   const body0 = S.top_bodies[0];
+  const showKeep = !photos;
+  const showYoy = !photos || Boolean(prev);
+  const showPlaces = photos && S.places;
+  const showPalette = photos && S.palette && S.palette.colors && S.palette.colors.length;
+  // title, month, gear, focal, golden, streak, sum — plus optional keep/places/palette/yoy
+  const N = 7 + (showKeep ? 1 : 0) + (showYoy ? 1 : 0) + (showPlaces ? 1 : 0) + (showPalette ? 1 : 0);
+  let seq = 0;
+  const n = () => { seq += 1; return seq; };
 
-  list.push(shell("title", 1, N, "c-title", "Photo Wrapped",
+  list.push(shell("title", n(), N, "c-title", "Photo Wrapped",
     `<div class="kicker">${titleKicker(Y)}</div><div class="sp"></div>
      <div class="huge">${fmt(S.total)}</div>
-     <div class="h2" style="margin-top:6px">${phoneOnly ? "frames in your pocket" : "frames clicked"}</div>
-     <p class="lede">${phoneOnly ? `The <b>pocket year</b>: every frame came from a phone${S.kinds.glasses ? " or smart glasses" : ""}.`
-        : `<b>${fmt(cam)}</b> on the ${esc(shortBody(body0.name))}${S.kinds.phone ? `, ${fmt(S.kinds.phone)} on phone` : ""}.`}
-        Peak month: <b>${esc(S.busiest_month.name)}</b>.</p>
+     <div class="h2" style="margin-top:6px">${photos ? `${noun} this year` : phoneOnly ? "frames in your pocket" : "frames clicked"}</div>
+     <p class="lede">${photos
+        ? `Every number is from photos on this device. Peak month: <b>${esc(S.busiest_month.name)}</b>.`
+        : phoneOnly ? `The <b>pocket year</b>: every frame came from a phone${S.kinds.glasses ? " or smart glasses" : ""}. Peak month: <b>${esc(S.busiest_month.name)}</b>.`
+        : `<b>${fmt(cam)}</b> on the ${esc(shortBody(body0.name))}${S.kinds.phone ? `, ${fmt(S.kinds.phone)} on phone` : ""}. Peak month: <b>${esc(S.busiest_month.name)}</b>.`}</p>
      <div class="sp"></div>${monthBars(S.months, S.busiest_month.index, 912, 170)}`,
-    `Swipe for your year →`));
+    photos ? "Swipe for your year →" : `Swipe for your year →`));
 
   const bd = S.busiest_day;
-  list.push(shell("month", 2, N, "c-month", "Busiest",
+  list.push(shell("month", n(), N, "c-month", "Busiest",
     `<div class="kicker">Busiest month</div><div class="big" style="font-size:200px;margin-top:10px">${esc(S.busiest_month.name)}</div>
-     <p class="lede"><b>${fmt(S.busiest_month.count)}</b> frames — <b>${pct(S.busiest_month.share)}</b> of your whole year.</p>
+     <p class="lede"><b>${fmt(S.busiest_month.count)}</b> ${noun} — <b>${pct(S.busiest_month.share)}</b> of your whole year.</p>
      <div class="sp"></div>${monthBars(S.months, S.busiest_month.index, 912, 230)}<div class="sp"></div>
      <div class="kicker">Busiest day</div>
-     ${bd ? `<div class="h2" style="margin-top:12px;white-space:nowrap">${esc(dstr(bd.date, true))}</div><p class="lede" style="margin-top:14px"><b>${fmt(bd.count)}</b> frames in a single day</p>` : `<div class="h2">—</div>`}`));
+     ${bd ? `<div class="h2" style="margin-top:12px;white-space:nowrap">${esc(dstr(bd.date, true))}</div><p class="lede" style="margin-top:14px"><b>${fmt(bd.count)}</b> ${noun} in a single day</p>` : `<div class="h2">—</div>`}`));
 
   const lenses = S.top_lenses || [];
   const bodyRows = S.top_bodies.slice(0, 3).map((b, i) => `<div class="row"><span class="n">${i + 1}</span><span class="t">${esc(b.name)}</span><span class="v">${fmt(b.count)}</span></div>`).join("");
-  list.push(shell("gear", 3, N, "c-gear", "Your gear",
-    `<div class="kicker">Top body</div><div class="h2" style="margin-top:14px;font-size:104px">${esc(body0.name)}</div>
-     <p class="lede" style="margin-top:20px"><b>${pct(body0.share)}</b> of the year · ${fmt(body0.count)} frames</p>
+  const selfies = S.selfies;
+  list.push(shell("gear", n(), N, "c-gear", photos ? "Camera mix" : "Your gear",
+    `<div class="kicker">${photos ? "Top camera" : "Top body"}</div><div class="h2" style="margin-top:14px;font-size:104px">${esc(body0.name)}</div>
+     <p class="lede" style="margin-top:20px"><b>${pct(body0.share)}</b> of the year · ${fmt(body0.count)} ${noun}</p>
      <div class="pillbar" style="height:20px"><i style="width:${body0.share * 100}%"></i></div>
      <div class="sp2"></div>
-     <div class="kicker">Top lens</div>
+     <div class="kicker">${photos ? "Lens mix" : "Top lens"}</div>
      ${lenses.length ? `<div class="h2" style="margin-top:14px;font-size:84px">${esc(lenses[0].name)}</div>
-       <p class="lede" style="margin-top:20px"><b>${pct(lenses[0].share)}</b> of lens-tagged frames</p>
-       <div class="sp"></div><div class="rows">${lenses.slice(0, 3).map((l, i) => `<div class="row"><span class="n">${i + 1}</span><span class="t">${esc(l.name)}</span><span class="v">${fmt(l.count)}</span></div>`).join("")}</div>`
+       <p class="lede" style="margin-top:20px"><b>${pct(lenses[0].share)}</b> of ${photos ? "photos" : "lens-tagged frames"}</p>
+       <div class="sp"></div><div class="rows">${lenses.slice(0, 3).map((l, i) => `<div class="row"><span class="n">${i + 1}</span><span class="t">${esc(l.name)}</span><span class="v">${fmt(l.count)}</span></div>`).join("")}</div>
+       ${photos && selfies ? `<p class="note">Front camera (selfies): <b>${pct(selfies.share)}</b> · ${fmt(selfies.count)} photos</p>` : ""}`
        : `<div class="h2" style="margin-top:14px;font-size:72px">Fixed lens${phoneOnly ? "es" : ""}</div>
           <p class="lede">${phoneOnly ? "Phone and glasses cameras don’t swap glass, so there’s no lens story this year." : "No lens metadata was found for this year."}</p>
           ${bodyRows ? `<div class="sp"></div><div class="rows">${bodyRows}</div>` : ""}`}`));
 
   const K = S.keep, kr = K.rate;
   const verdict = kr == null ? "" : kr < .25 ? "Ruthless editor." : kr < .45 ? "Tough editor." : kr < .65 ? "Selective eye." : "Generous curator.";
-  list.push(shell("keep", 4, N, "c-keep", "The cull",
-    kr == null ? `<div class="kicker">Keep rate</div><div class="big" style="margin-top:14px">—</div>
-        <p class="lede">No reject, pick or rating flags in ${Y}${phoneOnly ? " — phone frames skip the Lightroom cull" : " — the cull hasn’t happened yet"}.</p>`
-    : `<div class="kicker">Keep rate</div><div style="position:relative;width:560px;margin:34px auto 10px">
-        ${ring(kr)}<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
-          <div class="big" style="font-size:190px">${pct(kr)}</div><div class="kicker" style="font-size:26px;color:#fff">survived</div></div></div>
-       <p class="lede" style="text-align:center"><b>${fmt(K.kept)}</b> kept · <b>${fmt(K.rejected)}</b> rejected<br><span class="muted">${esc(verdict)}</span></p>
-       ${K.picked != null && K.picked > 0 ? `<p class="note" style="text-align:center">${fmt(K.picked)} flagged as picks</p>` : ""}`));
+  if (showKeep) {
+    list.push(shell("keep", n(), N, "c-keep", "The cull",
+      kr == null ? `<div class="kicker">Keep rate</div><div class="big" style="margin-top:14px">—</div>
+          <p class="lede">No reject, pick or rating flags in ${Y}${phoneOnly ? " — phone frames skip the Lightroom cull" : " — the cull hasn’t happened yet"}.</p>`
+      : `<div class="kicker">Keep rate</div><div style="position:relative;width:560px;margin:34px auto 10px">
+          ${ring(kr)}<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+            <div class="big" style="font-size:190px">${pct(kr)}</div><div class="kicker" style="font-size:26px;color:#fff">survived</div></div></div>
+         <p class="lede" style="text-align:center"><b>${fmt(K.kept)}</b> kept · <b>${fmt(K.rejected)}</b> rejected<br><span class="muted">${esc(verdict)}</span></p>
+         ${K.picked != null && K.picked > 0 ? `<p class="note" style="text-align:center">${fmt(K.picked)} flagged as picks</p>` : ""}`));
+  }
 
   const F = S.focal;
-  list.push(shell("focal", 5, N, "c-focal", "Favorite focal length",
+  list.push(shell("focal", n(), N, "c-focal", photos ? "Favorite look" : "Favorite focal length",
     F ? `<div class="kicker">You love</div><div class="huge" style="font-size:330px">${F.favorite_mm}<span style="font-size:130px">mm</span></div>
-        <p class="lede" style="margin-top:10px"><b>${esc(F.style)}</b> framing · <b>${pct(F.favorite_share)}</b> of your shots</p><div class="sp2"></div>
+        <p class="lede" style="margin-top:10px"><b>${esc(F.style)}</b> framing · <b>${pct(F.favorite_share)}</b> of your shots${photos ? " (35mm equivalent)" : ""}</p><div class="sp2"></div>
         ${focalBars(F.buckets)}`
       : `<div class="kicker">Favorite focal length</div><div class="h1" style="margin-top:20px">Fixed${phoneOnly ? " lens" : ""}</div>
-        <p class="lede">No focal-length data this year${phoneOnly ? " — phone cameras are fixed lenses" : ""}.</p>`));
+        <p class="lede">No focal-length data this year${phoneOnly && !photos ? " — phone cameras are fixed lenses" : ""}.</p>`));
 
   const G = S.golden_hour;
-  list.push(shell("golden", 6, N, "c-golden", "Golden hour",
-    G && G.share != null ? `<div class="kicker">Chasing the light</div>${sunArc()}
-        <div class="big" style="margin-top:18px;font-size:220px">${pct(G.share)}</div>
-        <p class="lede">of your frames were shot in <b>golden hour</b> — the hour after sunrise or before sunset.</p>
-        <p class="note">${fmt(G.count)} of ${fmt(G.of)} frames</p>`
+  const night = S.time_of_day?.night_owl;
+  const nightLead = photos && night && G && night.share > (G.share || 0);
+  const goldenLede = nightLead
+    ? `of your photos were shot late (<b>10pm–5am</b>). Golden hour was ${pct(G && G.share)}.`
+    : `of your ${noun} were shot in <b>golden hour</b>${photos ? " (sun times when GPS exists, otherwise clock time)" : " — the hour after sunrise or before sunset"}.`;
+  const goldenNote = nightLead
+    ? `${fmt(night.count)} of ${fmt(night.of)} photos`
+    : `${fmt(G && G.count)} of ${fmt(G && G.of)} ${noun}${photos && night && !nightLead ? ` · night owl ${pct(night.share)}` : ""}`;
+  list.push(shell("golden", n(), N, "c-golden", nightLead ? "Night owl" : "Golden hour",
+    G && G.share != null ? `<div class="kicker">${nightLead ? "After dark" : "Chasing the light"}</div>${sunArc()}
+        <div class="big" style="margin-top:18px;font-size:220px">${pct(nightLead ? night.share : G.share)}</div>
+        <p class="lede">${goldenLede}</p>
+        <p class="note">${goldenNote}</p>`
       : `<div class="kicker">Golden hour</div><div class="h1" style="margin-top:20px">—</div><p class="lede">Not enough timestamp data.</p>`,
     G ? esc(G.method) : ""));
 
   const T = S.streak;
-  list.push(shell("streak", 7, N, "c-streak", "On a roll",
+  list.push(shell("streak", n(), N, "c-streak", "On a roll",
     T ? `<div class="kicker">Longest shooting streak</div><div class="huge" style="font-size:340px">${T.days}<span style="font-size:120px"> day${T.days > 1 ? "s" : ""}</span></div>
-        <p class="lede"><b>${esc(dstr(T.start))}</b>${T.days > 1 ? ` → <b>${esc(dstr(T.end))}</b>` : ""}<br><span class="muted">${T.days > 1 ? "A frame every single day." : "Back-to-back days were rare this year."}</span></p>
+        <p class="lede"><b>${esc(dstr(T.start))}</b>${T.days > 1 ? ` → <b>${esc(dstr(T.end))}</b>` : ""}<br><span class="muted">${T.days > 1 ? `A ${photos ? "photo" : "frame"} every single day.` : "Back-to-back days were rare this year."}</span></p>
         <div class="sp"></div>${streakDots(T.days)}
-        ${S.active_days ? `<p class="note">${fmt(S.active_days)} days with a camera in hand this year.</p>` : ""}`
+        ${S.active_days ? `<p class="note">${fmt(S.active_days)} days with ${photos ? "photos" : "a camera in hand"} this year.</p>` : ""}`
       : `<div class="kicker">Longest streak</div><div class="h1">—</div>`));
+
+  if (showPlaces) {
+    const P = S.places;
+    list.push(shell("places", n(), N, "c-places", "Places",
+      `<div class="kicker">Photos with a location</div>
+       <div class="huge">${pct(P.share)}</div>
+       <p class="lede"><b>${fmt(P.gps_photos)}</b> of ${fmt(S.total)} photos still had GPS. ${P.clusters === 1 ? "Mostly one place." : `<b>${fmt(P.clusters)}</b> rough clusters.`}</p>
+       <div class="sp"></div>
+       <div class="rows">${P.top.map((c, i) => `<div class="row"><span class="n">${i + 1}</span><span class="t">${esc(c.cell)}°</span><span class="v">${fmt(c.count)}</span></div>`).join("")}</div>
+       <p class="note">iOS and Android pickers often strip GPS — this is only what survived on the file.</p>`));
+  }
+
+  if (showPalette) {
+    const pal = S.palette;
+    const swatches = pal.colors.map((c) =>
+      `<div class="swatch" style="background:${esc(c.hex)}"><span>${esc(c.hex)}</span></div>`).join("");
+    list.push(shell("palette", n(), N, "c-palette", "Palette",
+      `<div class="kicker">Palette of your year</div>
+       <p class="lede" style="margin-top:18px">Dominant colors from a sample of <b>${fmt(pal.sampled)}</b> photos. Nothing left this device.</p>
+       <div class="sp"></div>
+       <div class="swatches">${swatches}</div>`));
+  }
 
   let head, sub;
   if (!prev) { head = "First year<br>on record"; sub = `Nothing from ${M.prev_year} to compare against.`; }
+  else if (photos) {
+    const d = prev.total ? (cur.total - prev.total) / prev.total : 0;
+    head = `${d >= 0 ? "Up" : "Down"} ${Math.abs(Math.round(d * 100))}%<br>on ${prev.year}`;
+    sub = `${fmt(cur.total)} photos vs ${fmt(prev.total)}.`;
+  }
   else if (phoneOnly) { head = "The pocket<br>year"; sub = `Phone and glasses only — ${fmt(cur.total)} frames vs ${fmt(prev.total)} in ${prev.year}.`; }
   else if (prev.phone_only) { head = "Back behind<br>the camera"; sub = `${prev.year} was a phone-only year: <b>0</b> camera frames. ${cur.year}: <b>${fmt(cur.camera_total)}</b> on the ${esc(shortBody(cur.top_body.name))}.`; }
   else { const d = (cur.total - prev.total) / prev.total; head = `${d >= 0 ? "Up" : "Down"} ${Math.abs(Math.round(d * 100))}%<br>on ${prev.year}`; sub = `${fmt(cur.total)} frames vs ${fmt(prev.total)}.`; }
-  list.push(shell("yoy", 8, N, "c-yoy", `${M.prev_year} vs ${Y}`,
-    prev ? `<div class="h1" style="font-size:120px;color:var(--a)">${head}</div><p class="lede">${sub}</p><div class="sp"></div>
-      ${yoyBars(prev, cur)}
-      <div style="display:flex;gap:30px;margin-top:6px;font-size:24px;color:#ffffffa0"><span><i style="display:inline-block;width:18px;height:18px;border-radius:5px;background:var(--a);margin-right:8px"></i>camera</span><span><i style="display:inline-block;width:18px;height:18px;border-radius:5px;background:#ffffff55;margin-right:8px"></i>phone</span><span><i style="display:inline-block;width:18px;height:18px;border-radius:5px;background:#ffffff28;margin-right:8px"></i>glasses</span></div>
-      ${cur.keep_rate != null && prev.keep_rate != null ? `<p class="note">Keep rate: ${pct(prev.keep_rate)} → ${pct(cur.keep_rate)}</p>` : ""}`
-      : `<div class="h1" style="color:var(--a)">${head}</div><p class="lede">${sub}</p>`,
-    esc(S.yoy.note || "")));
+  if (showYoy) {
+    list.push(shell("yoy", n(), N, "c-yoy", `${M.prev_year} vs ${Y}`,
+      prev ? `<div class="h1" style="font-size:120px;color:var(--a)">${head}</div><p class="lede">${sub}</p><div class="sp"></div>
+        ${yoyBars(prev, cur)}
+        ${photos ? "" : `<div style="display:flex;gap:30px;margin-top:6px;font-size:24px;color:#ffffffa0"><span><i style="display:inline-block;width:18px;height:18px;border-radius:5px;background:var(--a);margin-right:8px"></i>camera</span><span><i style="display:inline-block;width:18px;height:18px;border-radius:5px;background:#ffffff55;margin-right:8px"></i>phone</span><span><i style="display:inline-block;width:18px;height:18px;border-radius:5px;background:#ffffff28;margin-right:8px"></i>glasses</span></div>`}
+        ${!photos && cur.keep_rate != null && prev.keep_rate != null ? `<p class="note">Keep rate: ${pct(prev.keep_rate)} → ${pct(cur.keep_rate)}</p>` : ""}`
+        : `<div class="h1" style="color:var(--a)">${head}</div><p class="lede">${sub}</p>`,
+      esc(S.yoy.note || "")));
+  }
 
   const t = (k, v, s, sm) => `<div class="tile"><div class="k">${k}</div><div><div class="v ${sm ? "sm" : ""}">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div></div>`;
-  list.push(shell("sum", 9, N, "c-sum", "Your year in a nutshell",
+  const keepTile = photos
+    ? t("Selfies", selfies ? pct(selfies.share) : "—", selfies ? fmt(selfies.count) + " front camera" : "no front camera")
+    : t("Keep rate", pct(kr), kr == null ? "not culled" : fmt(K.kept) + " kept");
+  const yoyTile = (photos && !prev)
+    ? t("Places", S.places ? pct(S.places.share) : "—", S.places ? fmt(S.places.gps_photos) + " with GPS" : "GPS often stripped", 1)
+    : t(`vs ${M.prev_year}`, prev ? (photos ? ((cur.total >= prev.total ? "▲ " : "▼ ") + Math.abs(Math.round((cur.total - prev.total) / prev.total * 100)) + "%") : (phoneOnly ? "pocket year" : prev.phone_only ? "back on camera" : (cur.total >= prev.total ? "▲ " : "▼ ") + Math.abs(Math.round((cur.total - prev.total) / prev.total * 100)) + "%")) : "—", prev ? fmt(prev.total) + " in " + prev.year : "", 1);
+  list.push(shell("sum", n(), N, "c-sum", "Your year in a nutshell",
     `<div class="h1" style="font-size:110px;margin-bottom:40px">${Y}, <span style="color:#ffb454">wrapped.</span></div>
      <div class="tiles">
-      ${t("Frames", fmt(S.total), phoneOnly ? "phone year" : `${fmt(cam)} on camera`)}
-      ${t("Busiest month", esc(S.busiest_month.name), fmt(S.busiest_month.count) + " frames")}
+      ${t(photos ? "Photos" : "Frames", fmt(S.total), photos ? "on this device" : (phoneOnly ? "phone year" : `${fmt(cam)} on camera`))}
+      ${t("Busiest month", esc(S.busiest_month.name), fmt(S.busiest_month.count) + " " + noun)}
       ${t("Top body", esc(shortBody(body0.name)), pct(body0.share) + " of the year", 1)}
-      ${t("Keep rate", pct(kr), kr == null ? "not culled" : fmt(K.kept) + " kept")}
+      ${keepTile}
       ${t("Favorite focal", F ? F.favorite_mm + "mm" : "—", F ? esc(F.style) : "fixed lens")}
-      ${t("Golden hour", G && G.share != null ? pct(G.share) : "—", "of your frames")}
+      ${t("Golden hour", G && G.share != null ? pct(G.share) : "—", "of your " + noun)}
       ${t("Longest streak", T ? T.days + (T.days > 1 ? " days" : " day") : "—", T ? esc(dstr(T.start)) : "")}
-      ${t(`vs ${M.prev_year}`, prev ? (phoneOnly ? "pocket year" : prev.phone_only ? "back on camera" : (cur.total >= prev.total ? "▲ " : "▼ ") + Math.abs(Math.round((cur.total - prev.total) / prev.total * 100)) + "%") : "—", prev ? fmt(prev.total) + " in " + prev.year : "", 1)}
+      ${yoyTile}
      </div>`));
   return list;
 }
