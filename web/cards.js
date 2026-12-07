@@ -104,15 +104,12 @@ function yoyBars(prev, cur, w = 912, h = 330) {
 }
 
 function shell(id, n, N, cls, kicker, inner, foot = "") {
-  const dl = showDownloads
-    ? `<button type="button" class="dl-one" data-card="${id}">Download PNG</button>`
-    : "";
-  return `<div class="slot"><section class="card ${cls}" id="card-${id}" data-card="${id}">
+  return `<div class="slot"><div class="card-frame"><section class="card ${cls}" id="card-${id}" data-card="${id}">
     <i class="vf tl"></i><i class="vf tr"></i><i class="vf bl"></i><i class="vf br"></i>${chipFor(id)}
     <div class="top"><span>${esc(kicker)}</span><span class="frame">${String(n).padStart(2, "0")} / ${String(N).padStart(2, "0")}</span></div>
     <div class="body">${inner}</div>
     <div class="foot"><span><b>${esc(footName())}</b> · ${S.meta.year}</span><span class="src">${foot}</span></div>
-  </section>${dl}</div>`;
+  </section></div></div>`;
 }
 
 function whoLabel() {
@@ -240,8 +237,21 @@ export function fit() {
   root.setProperty("--H", FORMATS[FORMAT] + "px");
   document.body.classList.toggle("fmt-story", FORMAT === "story");
   if (EXPORT) { root.setProperty("--s", 1); return; }
-  const w = innerWidth - 40, cols = w > 1700 ? 4 : w > 1150 ? 3 : w > 760 ? 2 : 1;
-  root.setProperty("--s", Math.min(0.55, (w - 22 * (cols - 1)) / cols / 1080).toFixed(4));
+  const bar = document.getElementById("bar");
+  const actions = document.getElementById("actions");
+  const dots = document.getElementById("dots");
+  const banner = document.getElementById("banner");
+  const barH = bar ? bar.getBoundingClientRect().height : 52;
+  const actH = actions && !actions.hidden ? actions.getBoundingClientRect().height : 0;
+  const dotsH = dots && dots.childElementCount ? Math.max(dots.getBoundingClientRect().height, 28) : 28;
+  const banH = banner && banner.innerHTML && !banner.hidden ? banner.getBoundingClientRect().height + 8 : 0;
+  root.setProperty("--bar-h", `${barH}px`);
+  const pad = innerWidth <= 768 ? 24 : 80;
+  const availW = Math.max(200, innerWidth - pad);
+  const chrome = barH + actH + dotsH + banH + (innerWidth <= 768 ? 20 : 32);
+  const availH = Math.max(220, innerHeight - chrome);
+  const s = Math.min(availW / 1080, availH / FORMATS[FORMAT], innerWidth <= 768 ? 0.48 : 0.62);
+  root.setProperty("--s", Math.max(0.18, s).toFixed(4));
 }
 
 export function setFormat(fmtName) {

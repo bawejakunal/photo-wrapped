@@ -16,3 +16,5 @@ jobs:
         run: uv run --with pytest --with-editable . pytest -q
       - name: JS stats match Python on fixtures
         run: node tests/js/compare.mjs
+      - name: Share helper tests
+        run: node tests/js/share.test.mjs
