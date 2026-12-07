@@ -2,9 +2,11 @@
 __pycache__/
 *.egg-info/
 .pytest_cache/
+node_modules/
 # a real catalog / EXIF export must never be committed
 *.lrcat
 *.lrcat-data
 real-input/
 !fixtures/sample.lrcat
+!web/fixtures/sample.lrcat
 web/data/stats.real*.json

@@ -1,0 +1,11 @@
+{
+  "name": "photo-wrapped",
+  "private": true,
+  "type": "module",
+  "description": "JS harness for Photo Wrapped browser stats (matches Python ingest on fixtures)",
+  "scripts": {
+    "test:js": "node tests/js/compare.mjs",
+    "test:py": "uv run --with pytest --with-editable . pytest -q",
+    "test": "npm run test:py && npm run test:js"
+  }
+}
