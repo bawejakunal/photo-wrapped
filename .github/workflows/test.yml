@@ -18,3 +18,5 @@ jobs:
         run: node tests/js/compare.mjs
       - name: Share helper tests
         run: node tests/js/share.test.mjs
+      - name: Phone photos EXIF → stats
+        run: node tests/js/photos.test.mjs

@@ -107,6 +107,10 @@ svg text{font-family:"InterL",sans-serif}
 .c-streak {--a:#b6f24a;--b1:#102506;--b2:#050803;--glow:#7fd61a44}
 .c-yoy    {--a:#7c8cff;--b1:#14143c;--b2:#05050c;--glow:#4a4aff55}
 .c-sum    {--a:#ffffff;--b1:#15151c;--b2:#050507;--glow:#ffffff22}
+.c-places {--a:#6ee7ff;--b1:#06202c;--b2:#04080c;--glow:#1ad6ff44}
+.c-palette{--a:#ffd4a8;--b1:#2a1208;--b2:#080403;--glow:#ff8a3d55}
+.swatches{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+.swatch{width:140px;height:180px;border-radius:22px;display:flex;align-items:flex-end;justify-content:center;padding:14px;font-size:22px;font-weight:700;color:#fff;text-shadow:0 1px 4px #0009;border:2px solid #ffffff22}
 
 /* 9:16 variant: more air */
 .fmt-story .sp{height:84px}.fmt-story .sp2{height:130px}
@@ -119,9 +123,17 @@ svg text{font-family:"InterL",sans-serif}
 .lede-page{font-size:16px;line-height:1.45;color:#ffffffc8;margin:12px 0 22px;max-width:36ch}
 .lede-page b{color:#fff}
 .drop code,.disclose code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;color:#ffd79a}
+.sources{display:grid;gap:12px}
+@media (min-width:640px){.sources{grid-template-columns:1fr 1fr}}
 .drop{border:1.5px dashed #3a3a4c;border-radius:18px;padding:22px 18px;text-align:center;background:#101018;cursor:pointer}
 .drop.over{border-color:#ff9f43;background:#1a140c}
 .drop-sub{color:#ffffff80;margin-top:12px;font-size:13px}
+.drop-kicker{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#ffb454;font-weight:700;margin-bottom:10px}
+#progress{margin:10px 16px 0}
+#progress .bar{height:6px;background:#22222b;border-radius:99px;overflow:hidden}
+#progress .bar i{display:block;height:100%;width:0;background:#ff9f43;transition:width .15s linear}
+#progress-label{font-size:13px;color:#ffffffc0;margin-bottom:8px;font-variant-numeric:tabular-nums}
+body.source-photos .loc-for-catalog{display:none}
 .drop-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .btn{background:#fff;color:#111;border:0;border-radius:999px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
 .btn.ghost{background:#16161d;color:#eee;border:1px solid #2c2c38}

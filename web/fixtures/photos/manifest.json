@@ -1,0 +1,741 @@
+{
+  "files": [
+    {
+      "file": "2026-03-15-0712-iphone-wide-gps.jpg",
+      "datetime": "2026:03:15 07:12:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 6.86mm f/1.78",
+      "focal": 6.86,
+      "focal35": 24,
+      "gps": [
+        37.7749,
+        -122.4194
+      ],
+      "color": "orange",
+      "expect": {
+        "lensKind": "wide",
+        "dateSource": "exif",
+        "hasGps": true
+      }
+    },
+    {
+      "file": "2026-03-15-0740-iphone-uw-gps.jpg",
+      "datetime": "2026:03:15 07:40:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 2.22mm f/2.2",
+      "focal": 2.22,
+      "focal35": 13,
+      "gps": [
+        37.7749,
+        -122.4194
+      ],
+      "color": "red",
+      "expect": {
+        "lensKind": "ultra-wide",
+        "dateSource": "exif",
+        "hasGps": true
+      }
+    },
+    {
+      "file": "2026-03-15-1205-iphone-wide-gps.jpg",
+      "datetime": "2026:03:15 12:05:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 6.86mm f/1.78",
+      "focal": 6.86,
+      "focal35": 24,
+      "gps": [
+        37.7749,
+        -122.4194
+      ],
+      "color": "yellow",
+      "expect": {
+        "lensKind": "wide",
+        "dateSource": "exif",
+        "hasGps": true
+      }
+    },
+    {
+      "file": "2026-03-15-1810-pixel-wide-gps.jpg",
+      "datetime": "2026:03:15 18:10:00",
+      "lastModified": null,
+      "make": "Google",
+      "model": "Pixel 8 Pro",
+      "lens": "Pixel 8 Pro back camera 6.9mm f/1.68",
+      "focal": 6.9,
+      "focal35": 25,
+      "gps": [
+        40.7128,
+        -74.006
+      ],
+      "color": "blue",
+      "expect": {
+        "lensKind": "wide",
+        "dateSource": "exif",
+        "hasGps": true
+      }
+    },
+    {
+      "file": "2026-03-15-1822-iphone-tele-gps.jpg",
+      "datetime": "2026:03:15 18:22:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 15.66mm f/2.8",
+      "focal": 15.66,
+      "focal35": 77,
+      "gps": [
+        37.7749,
+        -122.4194
+      ],
+      "color": "purple",
+      "expect": {
+        "lensKind": "telephoto",
+        "dateSource": "exif",
+        "hasGps": true
+      }
+    },
+    {
+      "file": "2026-03-15-2330-iphone-front.jpg",
+      "datetime": "2026:03:15 23:30:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro front camera 2.69mm f/1.9",
+      "focal": 2.69,
+      "focal35": 23,
+      "gps": null,
+      "color": "pink",
+      "expect": {
+        "lensKind": "front",
+        "dateSource": "exif",
+        "hasGps": false
+      }
+    },
+    {
+      "file": "2026-03-12-0800-iphone-wide-gps.jpg",
+      "datetime": "2026:03:12 08:00:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 6.86mm f/1.78",
+      "focal": 6.86,
+      "focal35": 24,
+      "gps": [
+        37.7749,
+        -122.4194
+      ],
+      "color": "orange",
+      "expect": {
+        "lensKind": "wide",
+        "dateSource": "exif",
+        "hasGps": true
+      }
+    },
+    {
+      "file": "2026-03-13-0915-iphone-uw.jpg",
+      "datetime": "2026:03:13 09:15:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 2.22mm f/2.2",
+      "focal": 2.22,
+      "focal35": 13,
+      "gps": null,
+      "color": "red",
+      "expect": {
+        "lensKind": "ultra-wide",
+        "dateSource": "exif",
+        "hasGps": false
+      }
+    },
+    {
+      "file": "2026-03-14-1300-pixel-wide-gps.jpg",
+      "datetime": "2026:03:14 13:00:00",
+      "lastModified": null,
+      "make": "Google",
+      "model": "Pixel 8 Pro",
+      "lens": "Pixel 8 Pro back camera 6.9mm f/1.68",
+      "focal": 6.9,
+      "focal35": 25,
+      "gps": [
+        40.7128,
+        -74.006
+      ],
+      "color": "blue",
+      "expect": {
+        "lensKind": "wide",
+        "dateSource": "exif",
+        "hasGps": true
+      }
+    },
+    {
+      "file": "2026-03-16-1730-iphone-wide-gps.jpg",
+      "datetime": "2026:03:16 17:30:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 6.86mm f/1.78",
+      "focal": 6.86,
+      "focal35": 24,
+      "gps": [
+        37.7749,
+        -122.4194
+      ],
+      "color": "yellow",
+      "expect": {
+        "lensKind": "wide",
+        "dateSource": "exif",
+        "hasGps": true
+      }
+    },
+    {
+      "file": "2026-03-17-1100-iphone-tele.jpg",
+      "datetime": "2026:03:17 11:00:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 15.66mm f/2.8",
+      "focal": 15.66,
+      "focal35": 77,
+      "gps": null,
+      "color": "green",
+      "expect": {
+        "lensKind": "telephoto",
+        "dateSource": "exif",
+        "hasGps": false
+      }
+    },
+    {
+      "file": "2026-03-18-1945-pixel-front.jpg",
+      "datetime": "2026:03:18 19:45:00",
+      "lastModified": null,
+      "make": "Google",
+      "model": "Pixel 8 Pro",
+      "lens": "Pixel 8 Pro front camera 1.95mm f/2.2",
+      "focal": 1.95,
+      "focal35": 21,
+      "gps": null,
+      "color": "pink",
+      "expect": {
+        "lensKind": "front",
+        "dateSource": "exif",
+        "hasGps": false
+      }
+    },
+    {
+      "file": "2026-01-04-1000-iphone-wide.jpg",
+      "datetime": "2026:01:04 10:00:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 6.86mm f/1.78",
+      "focal": 6.86,
+      "focal35": 24,
+      "gps": null,
+      "color": "gray",
+      "expect": {
+        "lensKind": "wide",
+        "dateSource": "exif",
+        "hasGps": false
+      }
+    },
+    {
+      "file": "2026-02-14-1620-iphone-uw-gps.jpg",
+      "datetime": "2026:02:14 16:20:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 2.22mm f/2.2",
+      "focal": 2.22,
+      "focal35": 13,
+      "gps": [
+        37.7749,
+        -122.4194
+      ],
+      "color": "red",
+      "expect": {
+        "lensKind": "ultra-wide",
+        "dateSource": "exif",
+        "hasGps": true
+      }
+    },
+    {
+      "file": "2026-04-02-0705-pixel-wide-gps.jpg",
+      "datetime": "2026:04:02 07:05:00",
+      "lastModified": null,
+      "make": "Google",
+      "model": "Pixel 8 Pro",
+      "lens": "Pixel 8 Pro back camera 6.9mm f/1.68",
+      "focal": 6.9,
+      "focal35": 25,
+      "gps": [
+        40.7128,
+        -74.006
+      ],
+      "color": "blue",
+      "expect": {
+        "lensKind": "wide",
+        "dateSource": "exif",
+        "hasGps": true
+      }
+    },
+    {
+      "file": "2026-05-20-2210-iphone-front.jpg",
+      "datetime": "2026:05:20 22:10:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro front camera 2.69mm f/1.9",
+      "focal": 2.69,
+      "focal35": 23,
+      "gps": null,
+      "color": "pink",
+      "expect": {
+        "lensKind": "front",
+        "dateSource": "exif",
+        "hasGps": false
+      }
+    },
+    {
+      "file": "2026-06-01-1200-iphone-wide-gps.jpg",
+      "datetime": "2026:06:01 12:00:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 6.86mm f/1.78",
+      "focal": 6.86,
+      "focal35": 24,
+      "gps": [
+        37.7749,
+        -122.4194
+      ],
+      "color": "orange",
+      "expect": {
+        "lensKind": "wide",
+        "dateSource": "exif",
+        "hasGps": true
+      }
+    },
+    {
+      "file": "2026-06-02-1205-iphone-wide.jpg",
+      "datetime": "2026:06:02 12:05:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 6.86mm f/1.78",
+      "focal": 6.86,
+      "focal35": 24,
+      "gps": null,
+      "color": "yellow",
+      "expect": {
+        "lensKind": "wide",
+        "dateSource": "exif",
+        "hasGps": false
+      }
+    },
+    {
+      "file": "2026-06-03-0900-pixel-uw.jpg",
+      "datetime": "2026:06:03 09:00:00",
+      "lastModified": null,
+      "make": "Google",
+      "model": "Pixel 8 Pro",
+      "lens": "Pixel 8 Pro back camera 2.2mm f/2.2",
+      "focal": 2.2,
+      "focal35": 14,
+      "gps": null,
+      "color": "green",
+      "expect": {
+        "lensKind": "ultra-wide",
+        "dateSource": "exif",
+        "hasGps": false
+      }
+    },
+    {
+      "file": "2026-06-04-1800-iphone-tele-gps.jpg",
+      "datetime": "2026:06:04 18:00:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 15.66mm f/2.8",
+      "focal": 15.66,
+      "focal35": 77,
+      "gps": [
+        37.7749,
+        -122.4194
+      ],
+      "color": "purple",
+      "expect": {
+        "lensKind": "telephoto",
+        "dateSource": "exif",
+        "hasGps": true
+      }
+    },
+    {
+      "file": "2026-06-05-0830-iphone-wide.jpg",
+      "datetime": "2026:06:05 08:30:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 6.86mm f/1.78",
+      "focal": 6.86,
+      "focal35": 24,
+      "gps": null,
+      "color": "orange",
+      "expect": {
+        "lensKind": "wide",
+        "dateSource": "exif",
+        "hasGps": false
+      }
+    },
+    {
+      "file": "2026-07-04-1300-pixel-tele-gps.jpg",
+      "datetime": "2026:07:04 13:00:00",
+      "lastModified": null,
+      "make": "Google",
+      "model": "Pixel 8 Pro",
+      "lens": "Pixel 8 Pro back camera 18.6mm f/2.8",
+      "focal": 18.6,
+      "focal35": 120,
+      "gps": [
+        40.7128,
+        -74.006
+      ],
+      "color": "blue",
+      "expect": {
+        "lensKind": "telephoto",
+        "dateSource": "exif",
+        "hasGps": true
+      }
+    },
+    {
+      "file": "2026-08-12-1500-iphone-uw.jpg",
+      "datetime": "2026:08:12 15:00:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 2.22mm f/2.2",
+      "focal": 2.22,
+      "focal35": 13,
+      "gps": null,
+      "color": "red",
+      "expect": {
+        "lensKind": "ultra-wide",
+        "dateSource": "exif",
+        "hasGps": false
+      }
+    },
+    {
+      "file": "2026-09-01-1111-iphone-wide-gps.jpg",
+      "datetime": "2026:09:01 11:11:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 6.86mm f/1.78",
+      "focal": 6.86,
+      "focal35": 24,
+      "gps": [
+        37.7749,
+        -122.4194
+      ],
+      "color": "yellow",
+      "expect": {
+        "lensKind": "wide",
+        "dateSource": "exif",
+        "hasGps": true
+      }
+    },
+    {
+      "file": "2026-10-31-2100-iphone-front.jpg",
+      "datetime": "2026:10:31 21:00:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro front camera 2.69mm f/1.9",
+      "focal": 2.69,
+      "focal35": 23,
+      "gps": null,
+      "color": "pink",
+      "expect": {
+        "lensKind": "front",
+        "dateSource": "exif",
+        "hasGps": false
+      }
+    },
+    {
+      "file": "2026-11-08-1000-pixel-wide.jpg",
+      "datetime": "2026:11:08 10:00:00",
+      "lastModified": null,
+      "make": "Google",
+      "model": "Pixel 8 Pro",
+      "lens": "Pixel 8 Pro back camera 6.9mm f/1.68",
+      "focal": 6.9,
+      "focal35": 25,
+      "gps": null,
+      "color": "gray",
+      "expect": {
+        "lensKind": "wide",
+        "dateSource": "exif",
+        "hasGps": false
+      }
+    },
+    {
+      "file": "2026-12-25-0900-iphone-wide-gps.jpg",
+      "datetime": "2026:12:25 09:00:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 6.86mm f/1.78",
+      "focal": 6.86,
+      "focal35": 24,
+      "gps": [
+        37.7749,
+        -122.4194
+      ],
+      "color": "orange",
+      "expect": {
+        "lensKind": "wide",
+        "dateSource": "exif",
+        "hasGps": true
+      }
+    },
+    {
+      "file": "2026-12-25-0920-iphone-tele.jpg",
+      "datetime": "2026:12:25 09:20:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 15.66mm f/2.8",
+      "focal": 15.66,
+      "focal35": 77,
+      "gps": null,
+      "color": "purple",
+      "expect": {
+        "lensKind": "telephoto",
+        "dateSource": "exif",
+        "hasGps": false
+      }
+    },
+    {
+      "file": "2026-04-18-0640-iphone-uw.jpg",
+      "datetime": "2026:04:18 06:40:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 2.22mm f/2.2",
+      "focal": 2.22,
+      "focal35": 13,
+      "gps": null,
+      "color": "green",
+      "expect": {
+        "lensKind": "ultra-wide",
+        "dateSource": "exif",
+        "hasGps": false
+      }
+    },
+    {
+      "file": "2026-05-01-1710-pixel-front-gps.jpg",
+      "datetime": "2026:05:01 17:10:00",
+      "lastModified": null,
+      "make": "Google",
+      "model": "Pixel 8 Pro",
+      "lens": "Pixel 8 Pro front camera 1.95mm f/2.2",
+      "focal": 1.95,
+      "focal35": 21,
+      "gps": [
+        40.7128,
+        -74.006
+      ],
+      "color": "pink",
+      "expect": {
+        "lensKind": "front",
+        "dateSource": "exif",
+        "hasGps": true
+      }
+    },
+    {
+      "file": "2026-03-10-1200-iphone-wide-nodate.jpg",
+      "datetime": null,
+      "lastModified": 1773144000000,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 6.86mm f/1.78",
+      "focal": 6.86,
+      "focal35": 24,
+      "gps": null,
+      "color": "gray",
+      "expect": {
+        "lensKind": "wide",
+        "dateSource": "file",
+        "hasGps": false
+      }
+    },
+    {
+      "file": "2026-07-22-1200-pixel-uw-nodate.jpg",
+      "datetime": null,
+      "lastModified": 1784721600000,
+      "make": "Google",
+      "model": "Pixel 8 Pro",
+      "lens": "Pixel 8 Pro back camera 2.2mm f/2.2",
+      "focal": 2.2,
+      "focal35": 14,
+      "gps": null,
+      "color": "blue",
+      "expect": {
+        "lensKind": "ultra-wide",
+        "dateSource": "file",
+        "hasGps": false
+      }
+    },
+    {
+      "file": "2025-02-02-1100-iphone-wide-gps.jpg",
+      "datetime": "2025:02:02 11:00:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 6.86mm f/1.78",
+      "focal": 6.86,
+      "focal35": 24,
+      "gps": [
+        37.7749,
+        -122.4194
+      ],
+      "color": "orange",
+      "expect": {
+        "lensKind": "wide",
+        "dateSource": "exif",
+        "hasGps": true
+      }
+    },
+    {
+      "file": "2025-03-03-0800-iphone-uw.jpg",
+      "datetime": "2025:03:03 08:00:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 2.22mm f/2.2",
+      "focal": 2.22,
+      "focal35": 13,
+      "gps": null,
+      "color": "red",
+      "expect": {
+        "lensKind": "ultra-wide",
+        "dateSource": "exif",
+        "hasGps": false
+      }
+    },
+    {
+      "file": "2025-05-05-1800-pixel-wide-gps.jpg",
+      "datetime": "2025:05:05 18:00:00",
+      "lastModified": null,
+      "make": "Google",
+      "model": "Pixel 8 Pro",
+      "lens": "Pixel 8 Pro back camera 6.9mm f/1.68",
+      "focal": 6.9,
+      "focal35": 25,
+      "gps": [
+        40.7128,
+        -74.006
+      ],
+      "color": "blue",
+      "expect": {
+        "lensKind": "wide",
+        "dateSource": "exif",
+        "hasGps": true
+      }
+    },
+    {
+      "file": "2025-06-06-1200-iphone-tele.jpg",
+      "datetime": "2025:06:06 12:00:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 15.66mm f/2.8",
+      "focal": 15.66,
+      "focal35": 77,
+      "gps": null,
+      "color": "purple",
+      "expect": {
+        "lensKind": "telephoto",
+        "dateSource": "exif",
+        "hasGps": false
+      }
+    },
+    {
+      "file": "2025-07-07-2300-iphone-front.jpg",
+      "datetime": "2025:07:07 23:00:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro front camera 2.69mm f/1.9",
+      "focal": 2.69,
+      "focal35": 23,
+      "gps": null,
+      "color": "pink",
+      "expect": {
+        "lensKind": "front",
+        "dateSource": "exif",
+        "hasGps": false
+      }
+    },
+    {
+      "file": "2025-08-08-1000-pixel-wide.jpg",
+      "datetime": "2025:08:08 10:00:00",
+      "lastModified": null,
+      "make": "Google",
+      "model": "Pixel 8 Pro",
+      "lens": "Pixel 8 Pro back camera 6.9mm f/1.68",
+      "focal": 6.9,
+      "focal35": 25,
+      "gps": null,
+      "color": "green",
+      "expect": {
+        "lensKind": "wide",
+        "dateSource": "exif",
+        "hasGps": false
+      }
+    },
+    {
+      "file": "2025-09-09-0730-iphone-wide-gps.jpg",
+      "datetime": "2025:09:09 07:30:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 6.86mm f/1.78",
+      "focal": 6.86,
+      "focal35": 24,
+      "gps": [
+        37.7749,
+        -122.4194
+      ],
+      "color": "yellow",
+      "expect": {
+        "lensKind": "wide",
+        "dateSource": "exif",
+        "hasGps": true
+      }
+    },
+    {
+      "file": "2025-11-11-1600-iphone-uw.jpg",
+      "datetime": "2025:11:11 16:00:00",
+      "lastModified": null,
+      "make": "Apple",
+      "model": "iPhone 15 Pro",
+      "lens": "iPhone 15 Pro back triple camera 2.22mm f/2.2",
+      "focal": 2.22,
+      "focal35": 13,
+      "gps": null,
+      "color": "gray",
+      "expect": {
+        "lensKind": "ultra-wide",
+        "dateSource": "exif",
+        "hasGps": false
+      }
+    }
+  ]
+}
