@@ -4,7 +4,7 @@
   "type": "module",
   "description": "JS harness for Photo Wrapped browser stats (matches Python ingest on fixtures)",
   "scripts": {
-    "test:js": "node tests/js/compare.mjs && node tests/js/share.test.mjs && node tests/js/photos.test.mjs",
+    "test:js": "node tests/js/compare.mjs && node tests/js/share.test.mjs && node tests/js/photos.test.mjs && node tests/js/import.test.mjs",
     "test:py": "uv run --with pytest --with-editable . pytest -q",
     "test": "npm run test:py && npm run test:js"
   }

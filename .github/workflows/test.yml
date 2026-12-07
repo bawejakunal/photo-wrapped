@@ -20,3 +20,5 @@ jobs:
         run: node tests/js/share.test.mjs
       - name: Phone photos EXIF → stats
         run: node tests/js/photos.test.mjs
+      - name: Folder / zip import + sidecar mapping
+        run: node tests/js/import.test.mjs

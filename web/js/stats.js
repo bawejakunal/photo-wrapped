@@ -78,6 +78,29 @@ export function isNightOwlHour(hour) {
 const PLACES_MIN_GPS = 8;
 const PLACE_CELL = 0.15; // ~16 km
 
+/** Hide weak phone-photo cards when the selection is a few dozen files, not a year. */
+export const PHOTO_GATES = {
+  streakMinDays: 3,
+  streakMinActiveDays: 4,
+  yoyMinPrev: 8,
+  yoyMinCur: 15,
+  placesMinGps: PLACES_MIN_GPS,
+  placesMinShare: 0.1,
+};
+
+export function photoCardFlags(stats) {
+  const photos = stats?.meta?.source?.kind === "photos" || stats?.meta?.hide_keep === true;
+  if (!photos) {
+    return { streak: true, yoy: true, places: false, keep: true };
+  }
+  return {
+    streak: !stats.meta?.hide_streak,
+    yoy: Boolean(stats.yoy?.prev) && !stats.meta?.hide_yoy,
+    places: Boolean(stats.places) && !stats.meta?.hide_places,
+    keep: false,
+  };
+}
+
 function placesFrom(rs) {
   const gps = rs.filter((r) => r.lat != null && r.lon != null);
   if (gps.length < PLACES_MIN_GPS) return null;
@@ -293,6 +316,10 @@ export function compute(recs, year, prevYear = null, opts = {}) {
     if (places) out.places = places;
     out.meta.noun = "photos";
     out.meta.hide_keep = true;
+    const G = PHOTO_GATES;
+    out.meta.hide_streak = !out.streak || out.streak.days < G.streakMinDays || out.active_days < G.streakMinActiveDays;
+    out.meta.hide_yoy = !prev || prev.total < G.yoyMinPrev || cur.total < G.yoyMinCur;
+    out.meta.hide_places = !places || places.gps_photos < G.placesMinGps || places.share < G.placesMinShare;
     const fileDates = rs.filter((r) => r.dateSource === "file").length;
     if (fileDates) {
       out.meta.notes.push(
@@ -302,8 +329,15 @@ export function compute(recs, year, prevYear = null, opts = {}) {
     if (!gpsUsed) {
       out.meta.notes.push("No GPS in this selection — Places is hidden. iOS and Android pickers often strip location.");
     }
-    if (!prev) {
-      out.meta.notes.push(`Year-over-year is hidden unless the selection also includes ${prevYear}.`);
+    if (out.meta.hide_yoy) {
+      out.meta.notes.push(
+        prev
+          ? `Year-over-year is hidden — too few photos to compare (${prev.total.toLocaleString("en-US")} in ${prevYear}, ${cur.total.toLocaleString("en-US")} in ${year}).`
+          : `Year-over-year is hidden unless the selection also includes ${prevYear}.`,
+      );
+    }
+    if (out.meta.hide_streak) {
+      out.meta.notes.push("The streak card is hidden — this selection doesn’t cover enough days.");
     }
   }
 

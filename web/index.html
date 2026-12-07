@@ -35,11 +35,17 @@
     <div id="drop-photos" class="drop" tabindex="0" role="button" aria-label="Choose photos from your camera roll">
       <div class="drop-kicker">Phone photos</div>
       <input id="photos" type="file" multiple accept="image/*" hidden>
+      <input id="folder" type="file" multiple webkitdirectory hidden>
+      <input id="zips" type="file" multiple accept=".zip,application/zip,application/x-zip-compressed" hidden>
       <div class="drop-actions">
         <button type="button" id="pick-photos" class="btn">Choose photos</button>
+        <button type="button" id="pick-folder" class="btn ghost folder-only">Choose a folder</button>
+        <button type="button" id="pick-zips" class="btn ghost">Choose zip</button>
         <button type="button" id="sample-photos" class="btn ghost">Try sample</button>
+        <button type="button" id="sample-zip" class="btn ghost">Try zip sample</button>
       </div>
-      <p class="drop-sub">JPEG or HEIC from your camera roll. Drag images here on desktop.</p>
+      <p id="picker-hint" class="drop-hint">Tip: pick an album or drag across the grid to select many; even 100 favorites works.</p>
+      <p class="drop-sub">JPEG, HEIC, PNG, or a Google Takeout <code>.zip</code>. Drag a folder or zip here on desktop.</p>
     </div>
     <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose a Lightroom catalog or CSV">
       <div class="drop-kicker">Lightroom</div>
@@ -54,7 +60,7 @@
   <details class="disclose">
     <summary>How this works</summary>
     <p>This page is static files. Phone photos are read for EXIF only (capture time, camera, lens, GPS if present) — the pixels are not uploaded. A Lightroom catalog is parsed with SQLite compiled to WebAssembly. No server, no account, no analytics.</p>
-    <p>On iPhone use <b>Choose photos</b> (Files / Photos). On Android, Chrome’s picker works the same. Very large Lightroom catalogs may run out of memory on a phone; you’ll get a warning first.</p>
+    <p>Browsers have no select-all in the photo picker. On iPhone, tap a photo then drag across rows; on Android, long-press then drag. On desktop, <b>Choose a folder</b> or drop a folder. Google Takeout (Google Photos) exports as one or more <code>.zip</code> files — pick them here; Takeout’s per-photo JSON is used when EXIF is missing. Zips over ~2&nbsp;GB may stall the tab; split the export if that happens.</p>
   </details>
   <details class="disclose">
     <summary>No Lightroom?</summary>
@@ -137,9 +143,12 @@
       <span class="sheet-label" id="load-label">Load something else</span>
       <div class="drop-actions">
         <button type="button" id="pick-photos-again" class="btn ghost">Choose photos</button>
+        <button type="button" id="pick-folder-again" class="btn ghost folder-only">Choose a folder</button>
+        <button type="button" id="pick-zips-again" class="btn ghost">Choose zip</button>
         <button type="button" id="pick-again" class="btn ghost">Choose catalog</button>
         <button type="button" id="sample-again" class="btn ghost">Sample catalog</button>
         <button type="button" id="sample-photos-again" class="btn ghost">Sample photos</button>
+        <button type="button" id="sample-zip-again" class="btn ghost">Sample zip</button>
       </div>
     </div>
   </div>
