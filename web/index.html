@@ -4,85 +4,153 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Photo Wrapped</title>
-<meta name="description" content="Spotify-Wrapped-style cards for photographers. Drop a Lightroom Classic catalog — it never leaves your browser.">
+<meta name="description" content="Your year in photographs, as shareable cards. A Lightroom catalog never leaves this browser.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header id="bar">
-  <div class="brand"><b>PHOTO&nbsp;WRAPPED</b> <span id="yr"></span></div>
+  <div class="brand">
+    <b>PHOTO&nbsp;WRAPPED</b>
+    <button type="button" id="yr-btn" class="yr-btn" hidden title="Edit year and export">
+      <span id="yr"></span>
+    </button>
+  </div>
   <div class="ctl">
-    <span class="desk-tag" title="A catalog is parsed in your browser's memory">Desktop browser</span>
-    <button type="button" data-fmt="portrait" class="on">4:5 · 1080×1350</button>
-    <button type="button" data-fmt="story">9:16 · 1080×1920</button>
     <select id="datasel" title="stats file" hidden></select>
+    <button type="button" id="share-top" class="btn share-btn" hidden>Share</button>
   </div>
 </header>
 
 <section id="intro">
-  <h1>Your year in photographs, as shareable cards.</h1>
-  <p class="lede-page">Drop a Lightroom Classic catalog. Nine cards — busiest day, keep rate, favorite glass, golden hour — rendered here. <b>Nothing is uploaded.</b></p>
+  <h1>Your year, wrapped.</h1>
+  <p class="lede-page"><b>Nothing is uploaded.</b> Cards stay on this device.</p>
 
-  <aside id="privacy" class="privacy">
-    <b>Privacy.</b> This page is static files. Your <code>.lrcat</code> or CSV is read in this browser with SQLite compiled to WebAssembly.
-    There is no server, no account, no analytics, and no network request after the page (and its vendored scripts, fonts, and sample) have loaded.
-    We never see your photos or EXIF.
-  </aside>
-
-  <div id="drop" class="drop" tabindex="0" role="button" aria-label="Drop a Lightroom catalog or CSV">
+  <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose a Lightroom catalog or CSV">
     <input id="file" type="file" accept=".lrcat,.csv,.sqlite,.db,text/csv" hidden>
-    <p class="drop-title">Drop your Lightroom Classic catalog here</p>
-    <p class="drop-sub"><code>.lrcat</code> (SQLite) or an exiftool <code>.csv</code></p>
     <div class="drop-actions">
       <button type="button" id="pick" class="btn">Choose file</button>
-      <button type="button" id="sample" class="btn ghost">Try with sample data</button>
+      <button type="button" id="sample" class="btn ghost">Try sample</button>
     </div>
-    <p class="drop-note">Quit Lightroom first, then copy <code>Lightroom Catalog.lrcat</code> (often <code>~/Pictures/Lightroom/</code> on macOS). Catalogs of a few hundred MB may exhaust browser memory — you’ll get a warning before we try.</p>
+    <p class="drop-sub">Lightroom Classic <code>.lrcat</code> or exiftool <code>.csv</code></p>
   </div>
 
-  <details class="exif">
-    <summary>No Lightroom catalog? Export an exiftool CSV</summary>
-    <p>Same columns the Python CLI accepts. Reject/pick flags are only present if Lightroom wrote them to XMP.</p>
+  <details class="disclose">
+    <summary>How this works</summary>
+    <p>This page is static files. Your catalog is read in this browser with SQLite compiled to WebAssembly — no server, no account, no analytics.</p>
+    <p>Quit Lightroom, then copy <code>Lightroom Catalog.lrcat</code> (often <code>~/Pictures/Lightroom/</code> on macOS). Very large catalogs may run out of memory on a phone; you’ll get a warning first.</p>
+  </details>
+  <details class="disclose">
+    <summary>No Lightroom?</summary>
+    <p>Export an exiftool CSV. Reject flags only exist if Lightroom wrote them to XMP.</p>
     <pre>exiftool -csv -n -r -ext cr2 -ext cr3 -ext arw -ext nef -ext dng -ext jpg \
   -DateTimeOriginal -Model -LensModel -FocalLength -Rating -Pick \
   -GPSLatitude -GPSLongitude /path/to/photos &gt; photos.csv</pre>
   </details>
-
-  <div id="controls" class="controls" hidden>
-    <label>Year
-      <select id="year"></select>
-    </label>
-    <label>Compare
-      <select id="prev"></select>
-    </label>
-    <label>Your name
-      <input id="owner" type="text" maxlength="40" placeholder="Your name" value="" autocomplete="nickname">
-    </label>
-    <label>Golden-hour location
-      <select id="loc">
-        <option value="37.7749,-122.4194,San Francisco" selected>San Francisco (default)</option>
-        <option value="40.7128,-74.0060,New York">New York</option>
-        <option value="51.5074,-0.1278,London">London</option>
-        <option value="34.0522,-118.2437,Los Angeles">Los Angeles</option>
-        <option value="35.6762,139.6503,Tokyo">Tokyo</option>
-        <option value="custom">Custom…</option>
-      </select>
-    </label>
-    <label class="custom-loc" hidden>Latitude <input id="lat" type="number" step="0.0001" value="37.7749"></label>
-    <label class="custom-loc" hidden>Longitude <input id="lon" type="number" step="0.0001" value="-122.4194"></label>
-    <label class="custom-loc" hidden>Place name <input id="locname" type="text" value="San Francisco" maxlength="40"></label>
-  </div>
-  <p class="loc-hint" id="loc-hint" hidden>Per-photo GPS is used when Lightroom stored it; otherwise this location. Camera clocks are treated as local civil time.</p>
-
-  <div id="downloads" class="downloads" hidden>
-    <button type="button" id="dl-all-portrait" class="btn">Download all · 4:5 ZIP</button>
-    <button type="button" id="dl-all-story" class="btn">Download all · 9:16 ZIP</button>
-    <span id="dl-status" class="dl-status"></span>
-  </div>
 </section>
 
-<p id="banner"></p>
-<p id="status" class="status" hidden></p>
-<main id="deck"></main>
+<div id="results" hidden>
+  <p id="banner"></p>
+  <p id="status" class="status" hidden></p>
+  <p id="phone-warn" class="status" data-kind="warn" hidden></p>
+  <div id="carousel-wrap">
+    <button type="button" id="prev-card" class="nav-arrow" aria-label="Previous card">‹</button>
+    <main id="deck"></main>
+    <button type="button" id="next-card" class="nav-arrow" aria-label="Next card">›</button>
+  </div>
+  <div id="dots" role="tablist" aria-label="Cards"></div>
+</div>
+
+<div id="actions" hidden>
+  <button type="button" id="share-btn" class="btn">Share</button>
+  <button type="button" id="dl-btn" class="btn ghost">Download</button>
+  <div class="fmt-toggle" role="group" aria-label="Card format">
+    <button type="button" data-fmt="portrait" class="on">4:5</button>
+    <button type="button" data-fmt="story">Stories</button>
+  </div>
+</div>
+
+<dialog id="edit-sheet">
+  <div class="sheet">
+    <header class="sheet-head">
+      <h2>Edit / Export</h2>
+      <button type="button" class="btn ghost" id="edit-close">Done</button>
+    </header>
+    <div class="controls">
+      <label>Year
+        <select id="year"></select>
+      </label>
+      <label>Compare
+        <select id="prev"></select>
+      </label>
+      <label>Your name
+        <input id="owner" type="text" maxlength="40" placeholder="Your name" value="" autocomplete="nickname">
+      </label>
+      <label>Golden-hour city
+        <select id="loc">
+          <option value="37.7749,-122.4194,San Francisco" selected>San Francisco</option>
+          <option value="40.7128,-74.0060,New York">New York</option>
+          <option value="51.5074,-0.1278,London">London</option>
+          <option value="34.0522,-118.2437,Los Angeles">Los Angeles</option>
+          <option value="35.6762,139.6503,Tokyo">Tokyo</option>
+          <option value="custom">Custom…</option>
+        </select>
+      </label>
+      <label class="custom-loc" hidden>Latitude <input id="lat" type="number" step="0.0001" value="37.7749"></label>
+      <label class="custom-loc" hidden>Longitude <input id="lon" type="number" step="0.0001" value="-122.4194"></label>
+      <label class="custom-loc" hidden>Place name <input id="locname" type="text" value="San Francisco" maxlength="40"></label>
+    </div>
+    <p class="loc-hint" id="loc-hint">Per-photo GPS is used when Lightroom stored it; otherwise this city. Camera clocks are treated as local civil time.</p>
+    <div class="sheet-block">
+      <span class="sheet-label">Format</span>
+      <div class="fmt-toggle" role="group" aria-label="Card format">
+        <button type="button" data-fmt="portrait" class="on">4:5</button>
+        <button type="button" data-fmt="story">Stories</button>
+      </div>
+      <p class="fmt-px">4:5 is 1080×1350 · Stories is 1080×1920</p>
+    </div>
+    <div class="sheet-block downloads">
+      <span class="sheet-label">Download all</span>
+      <div class="drop-actions">
+        <button type="button" id="dl-all-portrait" class="btn ghost">4:5 ZIP</button>
+        <button type="button" id="dl-all-story" class="btn ghost">Stories ZIP</button>
+      </div>
+      <span id="dl-status" class="dl-status"></span>
+    </div>
+    <div class="sheet-block">
+      <span class="sheet-label">Load another catalog</span>
+      <div class="drop-actions">
+        <button type="button" id="pick-again" class="btn ghost">Choose file</button>
+        <button type="button" id="sample-again" class="btn ghost">Try sample</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="share-sheet">
+  <div class="sheet">
+    <header class="sheet-head">
+      <h2>Share</h2>
+      <button type="button" class="btn ghost" id="share-close">Close</button>
+    </header>
+    <label class="caption-label">Caption
+      <textarea id="share-caption" rows="3"></textarea>
+    </label>
+    <p class="share-note">Copy or download the image, then share the caption. (This browser can’t attach a PNG to the system share sheet.)</p>
+    <div class="drop-actions">
+      <button type="button" id="copy-img" class="btn">Copy image</button>
+      <button type="button" id="share-dl" class="btn ghost">Download PNG</button>
+      <button type="button" id="copy-caption" class="btn ghost">Copy caption</button>
+    </div>
+    <p class="sheet-label">Share caption as text</p>
+    <div class="drop-actions">
+      <a id="share-x" class="btn ghost" target="_blank" rel="noopener">X</a>
+      <a id="share-li" class="btn ghost" target="_blank" rel="noopener">LinkedIn</a>
+    </div>
+    <p id="share-status" class="dl-status"></p>
+  </div>
+</dialog>
+
 <div id="capture-stage" aria-hidden="true"></div>
 
 <script src="vendor/sql-wasm.js"></script>

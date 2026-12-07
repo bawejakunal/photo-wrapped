@@ -24,9 +24,11 @@ Then:
 3. Optionally set the golden-hour fallback location (used when a photo has no GPS) and the name on the cards.
 4. Download each card as PNG, or **Download all** as a ZIP, in 4:5 (1080×1350) and 9:16 (1080×1920).
 
-**Try with sample data** loads the bundled synthetic `fixtures/sample.lrcat` so the page works with no catalog of your own. Cards show a **SAMPLE DATA** chip only for that sample, never for a file you dropped.
+**Try sample** loads the bundled synthetic `fixtures/sample.lrcat` so the page works with no catalog of your own. Cards show a **SAMPLE DATA** chip only for that sample, never for a file you dropped.
 
-Designed for **desktop** Chrome, Edge, Firefox, or Safari. A catalog is loaded entirely into memory; very large `.lrcat` files (tens / hundreds of MB) may run out of memory — the page warns before trying and tells you if the file isn’t a Lightroom catalog.
+The page is **mobile-first**: one card at a time, swipe (or arrow keys), Share via the Web Share API where the browser can attach a PNG, otherwise copy-image / download plus X and LinkedIn caption links. Default format is **4:5**; **Stories** is 9:16. Year, name, golden-hour city and ZIP export live in **Edit / Export** (tap the year).
+
+A catalog is loaded entirely into memory; very large `.lrcat` files may run out of memory on a phone — the page warns before trying.
 
 ### Privacy
 
