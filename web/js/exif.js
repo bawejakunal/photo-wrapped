@@ -1,7 +1,7 @@
 /** Parse JPEG/HEIC EXIF (header only) into the same record shape ingest.js uses. */
 import { parse as parseExif } from "../vendor/exifr-lite.mjs";
 import { rec, parseTime, num } from "./ingest.js";
-import { naive } from "./sun.js";
+import { naive, parseOffsetMinutes } from "./sun.js";
 import { lensKind, lensLabel } from "./phone-lens.js";
 
 export const EXIF_OPTS = {
@@ -27,7 +27,7 @@ export const EXIF_OPTS = {
   chunked: true,
   firstChunkSize: 65536,
   chunkSize: 65536,
-  chunkLimit: 8, // ≤ 512 KB — never decode the image
+  chunkLimit: 16, // ≤ 1 MB — covers HEIC/ProRAW headers without decoding pixels
 };
 
 function asString(v) {
@@ -88,11 +88,18 @@ function timeFromLastModified(ms) {
   return naive(d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds());
 }
 
+function offsetFromExif(exif) {
+  const raw = asString(exif?.OffsetTimeOriginal) || asString(exif?.OffsetTimeDigitized) || asString(exif?.OffsetTime);
+  if (!raw) return null;
+  return parseOffsetMinutes(raw) != null ? raw.trim() : null;
+}
+
 /** Map one exifr output object (+ optional File lastModified) to a stats record. */
 export function recFromExif(exif, extras = {}) {
-  const t = timeFromExif(exif) || timeFromLastModified(extras.lastModified);
+  const exifTime = timeFromExif(exif);
+  const t = exifTime || timeFromLastModified(extras.lastModified);
   if (!t) return null;
-  const dateSource = timeFromExif(exif) ? "exif" : "file";
+  const dateSource = exifTime ? "exif" : "file";
   const make = asString(exif?.Make);
   const model = asString(exif?.Model) || asString(exif?.UniqueCameraModel);
   const lensModel = asString(exif?.LensModel) || asString(exif?.Lens) || asString(exif?.LensID);
@@ -100,12 +107,13 @@ export function recFromExif(exif, extras = {}) {
   const focal35 = asNum(exif?.FocalLengthIn35mmFormat);
   const kind = lensKind({ lens: lensModel, focal, focal35, model });
   const { lat, lon } = gpsFrom(exif);
-  const r = rec(t, model, lensLabel(kind) || lensModel, focal35 ?? focal, false, false, 0, lat, lon);
+  const r = rec(t, model, lensLabel(kind) || lensModel, focal, false, false, 0, lat, lon);
   r.make = make;
   r.lensModel = lensModel;
   r.lensKind = kind;
   r.focal35 = focal35;
   r.dateSource = dateSource;
+  r.tzOffset = offsetFromExif(exif);
   return r;
 }
 

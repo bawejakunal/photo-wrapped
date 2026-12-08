@@ -31,6 +31,12 @@ def find_chrome() -> str | None:
     for n in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome"):
         if p := shutil.which(n):
             return p
+    for mac_path in (
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    ):
+        if Path(mac_path).exists():
+            return mac_path
     return None
 
 

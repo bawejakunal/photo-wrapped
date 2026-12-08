@@ -19,8 +19,8 @@ SCHEMA = 1
 MONTHS = [calendar.month_name[i] for i in range(1, 13)]
 
 FOCAL_BUCKETS = [
-    ("≤24", 0, 24, "ultra-wide"),
-    ("25–35", 25, 35, "wide"),
+    ("≤20", 0, 20, "ultra-wide"),
+    ("21–35", 21, 35, "wide"),
     ("36–50", 36, 50, "standard"),
     ("51–85", 51, 85, "portrait"),
     ("86–135", 86, 135, "short tele"),
@@ -60,6 +60,7 @@ def year_summary(recs: list[dict], year: int) -> dict | None:
     kinds = Counter(devices.kind(r["body"]) for r in rs)
     cam = kinds["camera"]
     bodies = Counter((r["body"] or "Unknown") for r in rs)
+    cam_bodies = Counter((r["body"] or "Unknown") for r in rs if devices.kind(r["body"]) == "camera")
     rejected = sum(1 for r in rs if r["rejected"])
     picked = sum(1 for r in rs if r["picked"])
     rated = sum(1 for r in rs if r["rating"] and r["rating"] > 0)
@@ -76,6 +77,7 @@ def year_summary(recs: list[dict], year: int) -> dict | None:
         "glasses_total": kinds["glasses"],
         "phone_only": cam == 0,
         "top_body": _top(bodies, total, 1)[0],
+        "top_camera_body": _top(cam_bodies, cam, 1)[0] if cam else None,
         "keep_rate": round((total - rejected) / total, 4) if culled else None,
         "active_days": len(days),
         "busiest_month": MONTHS[months.index(max(months))],
@@ -84,7 +86,8 @@ def year_summary(recs: list[dict], year: int) -> dict | None:
 
 
 def compute(recs: list[dict], year: int, prev_year: int | None = None, lat: float = SF[0], lon: float = SF[1],
-            label: str = "real", source: dict | None = None, location: str = "San Francisco") -> dict:
+            label: str = "real", source: dict | None = None, location: str = "San Francisco",
+            owner: str = "", tz: str | None = None) -> dict:
     prev_year = prev_year if prev_year is not None else year - 1
     rs = [r for r in recs if r["time"].year == year]
     cur = year_summary(recs, year)
@@ -95,7 +98,7 @@ def compute(recs: list[dict], year: int, prev_year: int | None = None, lat: floa
             "year": year,
             "prev_year": prev_year,
             "label": label,  # real | fixture | demo
-            "owner": "Kunal Baweja",
+            "owner": owner,
             "location": location,
             "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "source": source or {},
@@ -121,7 +124,11 @@ def compute(recs: list[dict], year: int, prev_year: int | None = None, lat: floa
     lenses = Counter(r["lens"] for r in rs if r["lens"])
     lens_n = sum(lenses.values())
     # phone/glasses focal lengths (2-7 mm real, not 35mm-equivalent) would pollute the histogram
-    focal_rs = [round(r["focal"]) for r in rs if r["focal"] and devices.kind(r["body"]) in ("camera", "unknown")]
+    focal_rs = [
+        round(r["focal"])
+        for r in rs
+        if r["focal"] and 1 <= r["focal"] <= 2000 and devices.kind(r["body"]) in ("camera", "unknown")
+    ]
     focal = None
     if focal_rs:
         fc = Counter(focal_rs)
@@ -135,7 +142,7 @@ def compute(recs: list[dict], year: int, prev_year: int | None = None, lat: floa
             "favorite_mm": fav,
             "favorite_count": favn,
             "favorite_share": round(favn / len(focal_rs), 4),
-            "style": next(n for _, lo, hi, n in FOCAL_BUCKETS if lo <= fav <= hi),
+            "style": next((n for _, lo, hi, n in FOCAL_BUCKETS if lo <= fav <= hi), "telephoto"),
             "with_data": len(focal_rs),
             "buckets": buckets,
             "top_bucket": top_bucket["label"],
@@ -143,12 +150,13 @@ def compute(recs: list[dict], year: int, prev_year: int | None = None, lat: floa
     # golden hour
     g_total = g_hit = 0
     gps_used = 0
-    cache: dict = {}
     for r in rs:
-        la, lo_ = (r["lat"], r["lon"]) if r.get("lat") is not None and r.get("lon") is not None else (lat, lon)
-        if r.get("lat") is not None:
+        has_gps = r.get("lat") is not None and r.get("lon") is not None
+        if has_gps:
             gps_used += 1
-        g = is_golden_hour(r["time"], la, lo_)
+            g = is_golden_hour(r["time"], r["lat"], r["lon"], tz=r.get("tz_offset"))
+        else:
+            g = is_golden_hour(r["time"], lat, lon, tz=tz)
         if g is None:
             continue
         g_total += 1

@@ -9,7 +9,7 @@ from __future__ import annotations
 import csv
 import random
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 CAM = "Canon EOS 6D Mark II"

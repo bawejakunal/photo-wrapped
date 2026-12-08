@@ -3,17 +3,34 @@
 const SAMPLE = 200;
 const SIZE = 24;
 const K = 5;
+const PIXELS_PER_PHOTO = 6;
 
-function averageRgb(data) {
-  let r = 0, g = 0, b = 0, n = 0;
+function sampleThumbPixels(data) {
+  const vibrant = [];
+  let rSum = 0, gSum = 0, bSum = 0, n = 0;
   for (let i = 0; i < data.length; i += 4) {
     const a = data[i + 3];
     if (a < 16) continue;
-    r += data[i]; g += data[i + 1]; b += data[i + 2];
-    n += 1;
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    rSum += r; gSum += g; bSum += b; n += 1;
+    const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    const lum = (mx + mn) / 2;
+    const sat = mx ? (mx - mn) / mx : 0;
+    if (sat >= 0.2 && lum >= 24 && lum <= 236) {
+      vibrant.push([r, g, b]);
+    }
   }
-  if (!n) return null;
-  return [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
+  if (!n) return [];
+  const pool = vibrant.length >= 12 ? vibrant : null;
+  if (!pool) return [[Math.round(rSum / n), Math.round(gSum / n), Math.round(bSum / n)]];
+  const out = [];
+  const take = Math.min(PIXELS_PER_PHOTO, pool.length);
+  const step = pool.length / take;
+  for (let i = 0; i < take; i++) {
+    out.push(pool[Math.min(pool.length - 1, Math.floor(i * step))]);
+  }
+  return out;
 }
 
 function hex([r, g, b]) {
@@ -21,21 +38,39 @@ function hex([r, g, b]) {
   return `#${h(r)}${h(g)}${h(b)}`;
 }
 
-function kmeans(points, k, rounds = 8) {
+function distSq(a, b) {
+  const d0 = a[0] - b[0], d1 = a[1] - b[1], d2 = a[2] - b[2];
+  return d0 * d0 + d1 * d1 + d2 * d2;
+}
+
+function initCenters(points, k) {
+  // Deterministic farthest-first traversal avoids duplicate/muddy starting centers.
+  const centers = [points[0].slice()];
+  while (centers.length < k) {
+    let bestIdx = -1, bestDist = -1;
+    for (let i = 0; i < points.length; i++) {
+      let minD = Infinity;
+      for (let c = 0; c < centers.length; c++) {
+        const d = distSq(points[i], centers[c]);
+        if (d < minD) minD = d;
+      }
+      if (minD > bestDist) { bestDist = minD; bestIdx = i; }
+    }
+    if (bestIdx < 0 || bestDist === 0) break;
+    centers.push(points[bestIdx].slice());
+  }
+  return centers;
+}
+
+function kmeans(points, k, rounds = 10) {
   if (!points.length) return [];
-  const kk = Math.min(k, points.length);
-  const centers = points.filter((_, i) => i % Math.max(1, Math.floor(points.length / kk)) === 0).slice(0, kk)
-    .map((p) => p.slice());
-  while (centers.length < kk) centers.push(points[centers.length % points.length].slice());
+  const centers = initCenters(points, Math.min(k, points.length));
   const assign = new Array(points.length).fill(0);
   for (let round = 0; round < rounds; round++) {
     for (let i = 0; i < points.length; i++) {
       let best = 0, bestD = Infinity;
       for (let c = 0; c < centers.length; c++) {
-        const d0 = points[i][0] - centers[c][0];
-        const d1 = points[i][1] - centers[c][1];
-        const d2 = points[i][2] - centers[c][2];
-        const d = d0 * d0 + d1 * d1 + d2 * d2;
+        const d = distSq(points[i], centers[c]);
         if (d < bestD) { bestD = d; best = c; }
       }
       assign[i] = best;
@@ -88,7 +123,7 @@ function drawingContext(w, h) {
   return null;
 }
 
-async function thumbMean(file) {
+async function thumbPixels(file) {
   const bmp = await createImageBitmap(file, {
     resizeWidth: SIZE,
     resizeHeight: SIZE,
@@ -96,16 +131,16 @@ async function thumbMean(file) {
   });
   try {
     const ctx = drawingContext(bmp.width, bmp.height);
-    if (!ctx) return null;
+    if (!ctx) return [];
     ctx.drawImage(bmp, 0, 0);
     const img = ctx.getImageData(0, 0, bmp.width, bmp.height);
-    return averageRgb(img.data);
+    return sampleThumbPixels(img.data);
   } finally {
     bmp.close?.();
   }
 }
 
-/** Return [{hex, count}, ...] or null when decode isn't available. */
+/** Return { colors: [{hex, rgb, count}, ...], sampled, of } or null when decode isn't available. */
 export async function paletteFromFiles(fileList, { sample = SAMPLE, onProgress } = {}) {
   if (typeof createImageBitmap !== "function") return null;
   const files = [...(fileList || [])].filter((f) => f && (
@@ -114,10 +149,14 @@ export async function paletteFromFiles(fileList, { sample = SAMPLE, onProgress }
   if (!files.length) return null;
   const picked = pickSample(files, sample);
   const points = [];
+  let decodedPhotos = 0;
   for (let i = 0; i < picked.length; i++) {
     try {
-      const rgb = await thumbMean(picked[i]);
-      if (rgb) points.push(rgb);
+      const px = await thumbPixels(picked[i]);
+      if (px.length) {
+        decodedPhotos += 1;
+        for (const p of px) points.push(p);
+      }
     } catch {
       /* HEIC decode unsupported, corrupt file, etc. */
     }
@@ -126,8 +165,8 @@ export async function paletteFromFiles(fileList, { sample = SAMPLE, onProgress }
       await new Promise((r) => setTimeout(r, 0));
     }
   }
-  if (points.length < 4) return null;
+  if (decodedPhotos < 4 || points.length < 4) return null;
   const colors = kmeans(points, K);
   if (!colors.length) return null;
-  return { colors, sampled: points.length, of: files.length };
+  return { colors, sampled: decodedPhotos, of: files.length };
 }

@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -36,7 +37,7 @@ def cmd_ingest(a, root):
     year = a.year
     data = stats.compute(recs, year, a.prev_year, a.lat, a.lon, label=a.label,
                          source={"type": Path(a.input).suffix.lstrip(".").lower(), "file": Path(a.input).name,
-                                 "records": len(recs)}, location=a.location)
+                                 "records": len(recs)}, location=a.location, owner=a.owner, tz=a.tz)
     out = write_stats(root, data, Path(a.out) if a.out else root / "web/data/stats.json")
     print(f"read {len(recs):,} photos from {a.input}")
     if data.get("empty"):
@@ -54,7 +55,11 @@ def cmd_demo(a, root):
 
 def cmd_fixtures(a, root):
     recs = fixtures.build(root / "fixtures")
-    print(f"wrote fixtures/sample.lrcat + sample.csv ({len(recs)} synthetic photos)")
+    web_fx = root / "web/fixtures"
+    web_fx.mkdir(parents=True, exist_ok=True)
+    for fn in ("sample.lrcat", "sample.csv"):
+        shutil.copy2(root / "fixtures" / fn, web_fx / fn)
+    print(f"wrote fixtures/sample.lrcat + sample.csv and synced to web/fixtures/ ({len(recs)} synthetic photos)")
     for lab, src in (("fixture", "sample.lrcat"),):
         d = stats.compute(ingest.read_any(root / "fixtures" / src), a.year, a.prev_year, label=lab,
                           source={"type": "lrcat", "file": src, "synthetic": True})
@@ -100,6 +105,8 @@ def main(argv=None):
     s.add_argument("--lat", type=float, default=SF[0])
     s.add_argument("--lon", type=float, default=SF[1])
     s.add_argument("--location", default="San Francisco")
+    s.add_argument("--tz", default=None, help="IANA timezone (e.g. America/New_York) for fallback golden-hour city")
+    s.add_argument("--owner", default="", help="name shown on the cards")
     s.set_defaults(fn=cmd_ingest)
 
     s = sub.add_parser("demo", help="real public aggregates + sample overlay → web/data/stats.json")

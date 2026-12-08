@@ -21,19 +21,21 @@ function stripVolatile(d) {
   return copy;
 }
 
-function pythonStats(path, year, prevYear) {
+function pythonStats(path, year, prevYear, extra = {}) {
   const py = `
 import json, sys
 from photo_wrapped import ingest, stats
 recs = ingest.read_any(sys.argv[1])
+extra = json.loads(sys.argv[4])
 d = stats.compute(recs, int(sys.argv[2]), int(sys.argv[3]), label="fixture",
-                  source={"type": sys.argv[1].rsplit(".",1)[-1], "file": sys.argv[1].split("/")[-1]})
+                  source={"type": sys.argv[1].rsplit(".",1)[-1], "file": sys.argv[1].split("/")[-1]},
+                  **extra)
 d["meta"].pop("generated", None)
 print(json.dumps(d))
 `;
   const r = spawnSync(
     "uv",
-    ["run", "--with-editable", ".", "python", "-c", py, path, String(year), String(prevYear)],
+    ["run", "--with-editable", ".", "python", "-c", py, path, String(year), String(prevYear), JSON.stringify(extra)],
     { cwd: ROOT, encoding: "utf8", env: { ...process.env, PATH: `${process.env.HOME}/.local/bin:${process.env.PATH}` } },
   );
   if (r.status !== 0) {
@@ -76,6 +78,10 @@ if (lrcatRecs.length !== csvRecs.length) {
 const cases = [
   { src: "lrcat", recs: lrcatRecs, file: "fixtures/sample.lrcat", year: 2026, prev: 2025 },
   { src: "csv", recs: csvRecs, file: "fixtures/sample.csv", year: 2026, prev: 2025 },
+  { src: "lrcat-nyc", recs: lrcatRecs, file: "fixtures/sample.lrcat", year: 2026, prev: 2025,
+    extra: { lat: 40.7128, lon: -74.006, location: "New York", tz: "America/New_York" } },
+  { src: "lrcat-mumbai", recs: lrcatRecs, file: "fixtures/sample.lrcat", year: 2026, prev: 2025,
+    extra: { lat: 19.076, lon: 72.8777, location: "Mumbai", tz: "Asia/Kolkata" } },
   { src: "lrcat-phone", recs: lrcatRecs, file: "fixtures/sample.lrcat", year: 2025, prev: 2024 },
   { src: "csv-phone", recs: csvRecs, file: "fixtures/sample.csv", year: 2025, prev: 2024 },
   { src: "lrcat-empty", recs: lrcatRecs, file: "fixtures/sample.lrcat", year: 2019, prev: 2018 },
@@ -83,13 +89,16 @@ const cases = [
 
 let failed = 0;
 for (const c of cases) {
+  const extra = c.extra || {};
   const js = stripVolatile(compute(c.recs, c.year, c.prev, {
     label: "fixture",
-    owner: "Kunal Baweja",
-    location: "San Francisco",
+    location: extra.location ?? "San Francisco",
+    lat: extra.lat,
+    lon: extra.lon,
+    tz: extra.tz,
     source: { type: c.file.split(".").pop(), file: c.file.split("/").pop() },
   }));
-  const py = pythonStats(c.file, c.year, c.prev);
+  const py = pythonStats(c.file, c.year, c.prev, extra);
   const diffs = deepEqual(js, py);
   if (diffs.length) {
     failed += 1;
@@ -130,8 +139,8 @@ if (lrcatRecs.length !== 812) {
 
 const webLrcat = readLrcatBuffer(SQL, readFileSync(join(ROOT, "web/fixtures/sample.lrcat")));
 const webCsv = readCsvText(readFileSync(join(ROOT, "web/fixtures/sample.csv"), "utf8"));
-const webJs = stripVolatile(compute(webLrcat, 2026, 2025, { label: "fixture", owner: "Kunal Baweja" }));
-const rootJs = stripVolatile(compute(lrcatRecs, 2026, 2025, { label: "fixture", owner: "Kunal Baweja" }));
+const webJs = stripVolatile(compute(webLrcat, 2026, 2025, { label: "fixture" }));
+const rootJs = stripVolatile(compute(lrcatRecs, 2026, 2025, { label: "fixture" }));
 if (deepEqual(webJs, rootJs).length || webCsv.length !== csvRecs.length) {
   failed += 1;
   console.error("FAIL web/fixtures copy does not match fixtures/");

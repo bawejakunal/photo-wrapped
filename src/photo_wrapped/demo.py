@@ -9,7 +9,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import devices, fixtures, ingest, stats
+from . import ingest, stats
 
 AGG_URL = "https://bawejakunal.github.io/photo-timeline/"
 
@@ -25,19 +25,27 @@ def _summary(rows: list[dict], year: int) -> dict | None:
     total = sum(r["t"] for r in rs)
     kinds = Counter()
     bodies = Counter()
+    cam_bodies = Counter()
     months = [0] * 12
     rej = 0
     for r in rs:
         kinds[r["k"]] += r["t"]
         bodies[r["c"]] += r["t"]
+        if r["k"] == "camera":
+            cam_bodies[r["c"]] += r["t"]
         months[int(r["ym"][5:7]) - 1] += r["t"]
         rej += r["r"]
     has_lr = any(r["s"] == "lr" for r in rs)
     top = bodies.most_common(1)[0]
+    top_cam = cam_bodies.most_common(1)[0] if cam_bodies else None
     return {
         "year": year, "total": total, "camera_total": kinds["camera"], "phone_total": kinds["phone"],
         "glasses_total": kinds["glasses"], "phone_only": kinds["camera"] == 0,
         "top_body": {"name": top[0], "count": top[1], "share": round(top[1] / total, 4)},
+        "top_camera_body": (
+            {"name": top_cam[0], "count": top_cam[1], "share": round(top_cam[1] / kinds["camera"], 4)}
+            if top_cam else None
+        ),
         # the site only has reject flags for Lightroom-sourced photos
         "keep_rate": round((total - rej) / total, 4) if has_lr and rej else None,
         "active_days": None,
@@ -52,7 +60,8 @@ def build(root: Path, year: int = 2026, prev_year: int = 2025) -> dict:
     cur, prev = _summary(rows, year), _summary(rows, prev_year)
     fx = stats.compute(ingest.read_lrcat(root / "fixtures/sample.lrcat"), year, prev_year, label="sample")
     out = {k: fx[k] for k in ("schema", "meta", "provenance")}
-    out["meta"] = {**fx["meta"], "label": "demo", "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    out["meta"] = {**fx["meta"], "label": "demo", "owner": "Kunal Baweja",
+                   "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                    "source": {"type": "demo", "real": AGG_URL, "sample": "fixtures/sample.lrcat"},
                    "notes": [
                        f"{year}: real monthly counts, device mix and reject flags come from the public photo-timeline "

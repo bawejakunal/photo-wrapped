@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from photo_wrapped import demo, fixtures, ingest, stats
-from photo_wrapped.sun import is_golden_hour, sun_times
+from photo_wrapped import demo, devices, fixtures, ingest, stats
+from photo_wrapped.sun import is_golden_hour, parse_offset_minutes, sun_times
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -73,3 +73,49 @@ def test_demo_uses_real_aggregates_and_labels_sample():
     P = d["provenance"]
     assert all(P[k] == "real" for k in ("total", "months", "busiest_month", "keep", "top_bodies", "yoy"))
     assert all(P[k] == "sample" for k in ("top_lenses", "focal", "golden_hour", "busiest_day", "streak"))
+
+
+def test_sun_times_iana_and_offset():
+    # NYC summer (EDT = UTC-4): sunset is ~20:30 EDT, not ~19:30 EST
+    rise, sset = sun_times(date(2026, 6, 21), 40.7128, -74.0060, tz="America/New_York")
+    assert rise.hour == 5 and sset.hour == 20
+    assert is_golden_hour(datetime(2026, 6, 21, 19, 55), 40.7128, -74.0060, tz="America/New_York") is True
+    assert is_golden_hour(datetime(2026, 6, 21, 19, 55), 40.7128, -74.0060, tz="-04:00") is True
+    assert parse_offset_minutes("+05:30") == 330
+    assert parse_offset_minutes("Z") == 0
+    assert parse_offset_minutes("invalid") is None
+    # Mumbai (+05:30): summer sunrise ~06:00, sunset ~19:18
+    rise_m, sset_m = sun_times(date(2026, 6, 21), 19.0760, 72.8777, tz="Asia/Kolkata")
+    assert rise_m.hour == 6 and sset_m.hour == 19
+
+
+def test_device_classification_and_edge_cases():
+    assert devices.kind("Samsung NX1") == "camera"
+    assert devices.kind("SM-S928U") == "phone"
+    assert devices.kind("Galaxy S24 Ultra") == "phone"
+    assert devices.kind("CPH2581") == "phone"
+    assert devices.kind("Ray-Ban Meta Smart Glasses") == "glasses"
+
+
+def test_focal_guards_and_top_camera_body():
+    base = datetime(2026, 5, 1, 10, 0, 0)
+    mixed = [
+        {"time": base, "body": "iPhone 16 Pro", "lens": None, "focal": 6.86, "rejected": False, "picked": False, "rating": 0, "lat": None, "lon": None},
+        {"time": base, "body": "iPhone 16 Pro", "lens": None, "focal": 6.86, "rejected": False, "picked": False, "rating": 0, "lat": None, "lon": None},
+        {"time": base, "body": "iPhone 16 Pro", "lens": None, "focal": 6.86, "rejected": False, "picked": False, "rating": 0, "lat": None, "lon": None},
+        {"time": base, "body": "Sony ILCE-7M4", "lens": "FE 24mm", "focal": 24.0, "rejected": False, "picked": False, "rating": 0, "lat": None, "lon": None},
+        {"time": base, "body": "Sony ILCE-7M4", "lens": "Bad", "focal": 65535.0, "rejected": False, "picked": False, "rating": 0, "lat": None, "lon": None},
+        {"time": base, "body": "Sony ILCE-7M4", "lens": "Neg", "focal": -1.0, "rejected": False, "picked": False, "rating": 0, "lat": None, "lon": None},
+    ]
+    s = stats.compute(mixed, 2026, 2025)
+    assert s["top_bodies"][0]["name"] == "iPhone 16 Pro"
+    assert s["yoy"]["cur"]["top_camera_body"]["name"] == "Sony ILCE-7M4"
+    assert s["focal"]["favorite_mm"] == 24
+    assert s["focal"]["style"] == "wide"
+
+
+def test_lrcat_special_chars_in_path(tmp_path):
+    weird = tmp_path / "Photos #2026 100%"
+    fixtures.build(weird)
+    recs = ingest.read_lrcat(weird / "sample.lrcat")
+    assert len(recs) > 0

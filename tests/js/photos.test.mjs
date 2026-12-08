@@ -4,9 +4,11 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parsePhotoBytes } from "../../web/js/exif.js";
+import { parsePhotoBytes, recFromExif } from "../../web/js/exif.js";
+import { kind as deviceKind } from "../../web/js/devices.js";
 import { lensKind } from "../../web/js/phone-lens.js";
 import { compute, isClockGoldenHour, isNightOwlHour } from "../../web/js/stats.js";
+import { isGoldenHour, naive, parseOffsetMinutes } from "../../web/js/sun.js";
 import { readingLabel } from "../../web/js/photos.js";
 import { captionFor } from "../../web/js/share.js";
 
@@ -133,6 +135,37 @@ const lightroomish = compute(recs, 2026, 2025, { label: "fixture", source: { typ
 ok("lrcat source still says frames in caption", captionFor(lightroomish).includes("frames"));
 ok("lrcat source does not hide keep via photos flag", lightroomish.meta.hide_keep !== true);
 ok("lrcat source has no places block", lightroomish.places == null);
+
+// Phase 1 accuracy & edge-case regressions
+ok("24mm is wide not ultra-wide", stats.focal && stats.focal.favorite_mm === 24 && stats.focal.style === "wide",
+  JSON.stringify(stats.focal));
+ok("truedepth front lens", lensKind({ lens: "iPhone 16 Pro TrueDepth camera 2.69mm" }) === "front");
+ok("samsung nx camera not phone", deviceKind("Samsung NX1") === "camera");
+ok("samsung sm phone", deviceKind("SM-S928U") === "phone");
+ok("oppo cph phone", deviceKind("CPH2581") === "phone");
+
+const noFocal35 = recFromExif({
+  DateTimeOriginal: "2026:06:21 19:55:00",
+  OffsetTimeOriginal: "-04:00",
+  Model: "Pixel 8 Pro",
+  FocalLength: 6.9,
+  GPSLatitude: 40.7128,
+  GPSLongitude: -74.006,
+});
+ok("offset parsed from EXIF", noFocal35.tzOffset === "-04:00" && parseOffsetMinutes("-04:00") === -240);
+ok("offset makes summer NYC golden hour exact",
+  isGoldenHour(naive(2026, 6, 21, 19, 55), 40.7128, -74.006, 60, noFocal35.tzOffset) === true);
+const noFocal35Stats = compute([noFocal35], 2026, 2025, { label: "real", source: { kind: "photos" } });
+ok("phone without focal35 does not report 7mm", noFocal35Stats.focal == null, JSON.stringify(noFocal35Stats.focal));
+ok("golden hour uses EXIF tzOffset", noFocal35Stats.golden_hour.count === 1);
+
+const badFocalRec = recFromExif({
+  DateTimeOriginal: "2026:06:21 12:00:00",
+  Model: "Canon EOS R5",
+  FocalLength: 65535,
+});
+const badFocalStats = compute([badFocalRec], 2026, 2025, { label: "real", source: { kind: "photos" } });
+ok("out-of-range focal does not crash", badFocalStats.focal == null);
 
 if (failed) {
   console.error(`\n${failed} failed`);

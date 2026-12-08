@@ -6,6 +6,7 @@ import re
 import sqlite3
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import quote
 
 
 def _rec(time, body=None, lens=None, focal=None, rejected=False, picked=False, rating=0, lat=None, lon=None):
@@ -44,7 +45,7 @@ def read_lrcat(path: str | Path) -> list[dict]:
 
     Excludes virtual copies and videos. pick: -1 = rejected (X), 1 = picked (P), 0 = unflagged.
     """
-    uri = f"file:{Path(path).resolve()}?mode=ro&immutable=1"
+    uri = f"file:{quote(str(Path(path).resolve()), safe='/:')}?mode=ro&immutable=1"
     con = sqlite3.connect(uri, uri=True)
     con.row_factory = sqlite3.Row
     try:

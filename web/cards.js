@@ -15,7 +15,6 @@ export const EXPORT = qs.get("export") === "1";
 
 let FORMAT = FORMATS[qs.get("format")] ? qs.get("format") : "portrait";
 let S = null;
-let showDownloads = !EXPORT;
 
 const fmt = n => n == null ? "—" : Number(n).toLocaleString("en-US");
 const pct = (x, d = 0) => x == null ? "—" : (x * 100).toFixed(d) + "%";
@@ -92,10 +91,13 @@ function streakDots(n, w = 912) {
   for (let i = 0; i < cap; i++) s += `<circle cx="${d / 2 + (i % per) * (d + 14)}" cy="${d / 2 + Math.floor(i / per) * (d + 14)}" r="${d / 2}" fill="currentColor" opacity="${0.45 + 0.55 * (i + 1) / cap}"/>`;
   return s + `</svg>`;
 }
-function yoyBars(prev, cur, w = 912, h = 330) {
+function yoyBars(prev, cur, noun = "frames", w = 912, h = 330) {
   const max = Math.max(prev.total, cur.total, 1), bw = 330;
-  const seg = (s, x) => {
-    const parts = [["camera_total", "currentColor"], ["phone_total", "#ffffff55"], ["glasses_total", "#ffffff28"]];
+  const phoneMode = !cur.camera_total && !prev.camera_total;
+  const seg = (s, x, isCur) => {
+    const parts = phoneMode
+      ? [["phone_total", isCur ? "currentColor" : "#ffffff55"], ["glasses_total", isCur ? "#ffffff80" : "#ffffff28"]]
+      : [["camera_total", "currentColor"], ["phone_total", "#ffffff55"], ["glasses_total", "#ffffff28"]];
     let y = h; let out = "";
     for (const [k, col] of parts) {
       const v = s[k] || 0; if (!v) continue; const hh = v / max * h; y -= hh;
@@ -104,11 +106,12 @@ function yoyBars(prev, cur, w = 912, h = 330) {
     return out;
   };
   const x1 = 70, x2 = w - bw - 70;
-  return `<svg width="${w}" height="${h + 110}" viewBox="0 0 ${w} ${h + 110}" style="color:var(--a)">${seg(prev, x1)}${seg(cur, x2)}
+  const unit = esc(noun);
+  return `<svg width="${w}" height="${h + 110}" viewBox="0 0 ${w} ${h + 110}" style="color:var(--a)">${seg(prev, x1, false)}${seg(cur, x2, true)}
     <text x="${x1 + bw / 2}" y="${h + 50}" text-anchor="middle" font-size="40" font-weight="800" fill="#fff">${prev.year}</text>
-    <text x="${x1 + bw / 2}" y="${h + 92}" text-anchor="middle" font-size="30" fill="#ffffffa0">${fmt(prev.total)} frames</text>
+    <text x="${x1 + bw / 2}" y="${h + 92}" text-anchor="middle" font-size="30" fill="#ffffffa0">${fmt(prev.total)} ${unit}</text>
     <text x="${x2 + bw / 2}" y="${h + 50}" text-anchor="middle" font-size="40" font-weight="800" fill="#fff">${cur.year}</text>
-    <text x="${x2 + bw / 2}" y="${h + 92}" text-anchor="middle" font-size="30" fill="#ffffffa0">${fmt(cur.total)} frames</text></svg>`;
+    <text x="${x2 + bw / 2}" y="${h + 92}" text-anchor="middle" font-size="30" fill="#ffffffa0">${fmt(cur.total)} ${unit}</text></svg>`;
 }
 
 function shell(id, n, N, cls, kicker, inner, foot = "") {
@@ -138,6 +141,7 @@ function cards() {
   if (S.empty) return [shell("title", 1, 1, "c-title", "Photo Wrapped", `<div class="h1">No photos in ${Y}</div><p class="lede">Nothing in the input falls in ${Y}. Try another year.</p>`)];
   const cur = S.yoy.cur, prev = S.yoy.prev, phoneOnly = S.phone_only, cam = S.kinds.camera || 0;
   const body0 = S.top_bodies[0];
+  const camBody = cur.top_camera_body || body0;
   const showKeep = !photos;
   const showYoy = !photos || Boolean(prev);
   const showPlaces = photos && S.places;
@@ -154,9 +158,9 @@ function cards() {
      <p class="lede">${photos
         ? `Every number is from photos on this device. Peak month: <b>${esc(S.busiest_month.name)}</b>.`
         : phoneOnly ? `The <b>pocket year</b>: every frame came from a phone${S.kinds.glasses ? " or smart glasses" : ""}. Peak month: <b>${esc(S.busiest_month.name)}</b>.`
-        : `<b>${fmt(cam)}</b> on the ${esc(shortBody(body0.name))}${S.kinds.phone ? `, ${fmt(S.kinds.phone)} on phone` : ""}. Peak month: <b>${esc(S.busiest_month.name)}</b>.`}</p>
+        : `<b>${fmt(cam)}</b> on the ${esc(shortBody(camBody.name))}${S.kinds.phone ? `, ${fmt(S.kinds.phone)} on phone` : ""}. Peak month: <b>${esc(S.busiest_month.name)}</b>.`}</p>
      <div class="sp"></div>${monthBars(S.months, S.busiest_month.index, 912, 170)}`,
-    photos ? "Swipe for your year →" : `Swipe for your year →`));
+    "Swipe for your year →"));
 
   const bd = S.busiest_day;
   list.push(shell("month", n(), N, "c-month", "Busiest",
@@ -259,13 +263,13 @@ function cards() {
     sub = `${fmt(cur.total)} photos vs ${fmt(prev.total)}.`;
   }
   else if (phoneOnly) { head = "The pocket<br>year"; sub = `Phone and glasses only — ${fmt(cur.total)} frames vs ${fmt(prev.total)} in ${prev.year}.`; }
-  else if (prev.phone_only) { head = "Back behind<br>the camera"; sub = `${prev.year} was a phone-only year: <b>0</b> camera frames. ${cur.year}: <b>${fmt(cur.camera_total)}</b> on the ${esc(shortBody(cur.top_body.name))}.`; }
+  else if (prev.phone_only) { head = "Back behind<br>the camera"; sub = `${prev.year} was a phone-only year: <b>0</b> camera frames. ${cur.year}: <b>${fmt(cur.camera_total)}</b> on the ${esc(shortBody(camBody.name))}.`; }
   else { const d = (cur.total - prev.total) / prev.total; head = `${d >= 0 ? "Up" : "Down"} ${Math.abs(Math.round(d * 100))}%<br>on ${prev.year}`; sub = `${fmt(cur.total)} frames vs ${fmt(prev.total)}.`; }
   if (showYoy) {
     list.push(shell("yoy", n(), N, "c-yoy", `${M.prev_year} vs ${Y}`,
       prev ? `<div class="h1" style="font-size:120px;color:var(--a)">${head}</div><p class="lede">${sub}</p><div class="sp"></div>
-        ${yoyBars(prev, cur)}
-        ${photos ? "" : `<div style="display:flex;gap:30px;margin-top:6px;font-size:24px;color:#ffffffa0"><span><i style="display:inline-block;width:18px;height:18px;border-radius:5px;background:var(--a);margin-right:8px"></i>camera</span><span><i style="display:inline-block;width:18px;height:18px;border-radius:5px;background:#ffffff55;margin-right:8px"></i>phone</span><span><i style="display:inline-block;width:18px;height:18px;border-radius:5px;background:#ffffff28;margin-right:8px"></i>glasses</span></div>`}
+        ${yoyBars(prev, cur, noun)}
+        ${photos || (!cur.camera_total && !prev.camera_total) ? "" : `<div style="display:flex;gap:30px;margin-top:6px;font-size:24px;color:#ffffffa0"><span><i style="display:inline-block;width:18px;height:18px;border-radius:5px;background:var(--a);margin-right:8px"></i>camera</span><span><i style="display:inline-block;width:18px;height:18px;border-radius:5px;background:#ffffff55;margin-right:8px"></i>phone</span><span><i style="display:inline-block;width:18px;height:18px;border-radius:5px;background:#ffffff28;margin-right:8px"></i>glasses</span></div>`}
         ${!photos && cur.keep_rate != null && prev.keep_rate != null ? `<p class="note">Keep rate: ${pct(prev.keep_rate)} → ${pct(cur.keep_rate)}</p>` : ""}`
         : `<div class="h1" style="color:var(--a)">${head}</div><p class="lede">${sub}</p>`,
       esc(S.yoy.note || "")));
@@ -295,8 +299,6 @@ function cards() {
 
 export function getFormat() { return FORMAT; }
 export function getStats() { return S; }
-
-export function setDownloads(on) { showDownloads = on; }
 
 export function fit() {
   const root = document.documentElement.style;
@@ -329,7 +331,6 @@ export function setFormat(fmtName) {
 
 export function render(stats, opts = {}) {
   S = stats;
-  if (opts.downloads != null) showDownloads = opts.downloads;
   document.body.classList.toggle("export", EXPORT);
   const yr = $("#yr");
   if (yr) yr.textContent = S.meta.year;

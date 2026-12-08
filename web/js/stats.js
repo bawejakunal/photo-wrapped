@@ -15,8 +15,8 @@ export const WEEKDAYS = [
 ];
 
 export const FOCAL_BUCKETS = [
-  ["≤24", 0, 24, "ultra-wide"],
-  ["25–35", 25, 35, "wide"],
+  ["≤20", 0, 20, "ultra-wide"],
+  ["21–35", 21, 35, "wide"],
   ["36–50", 36, 50, "standard"],
   ["51–85", 51, 85, "portrait"],
   ["86–135", 86, 135, "short tele"],
@@ -106,6 +106,8 @@ export function yearSummary(recs, year) {
   const cam = kinds.get("camera") || 0;
   const bodies = new Map();
   for (const r of rs) bump(bodies, r.body || "Unknown");
+  const camBodies = new Map();
+  for (const r of rs) if (kind(r.body) === "camera") bump(camBodies, r.body || "Unknown");
   const rejected = rs.filter((r) => r.rejected).length;
   const picked = rs.filter((r) => r.picked).length;
   const rated = rs.filter((r) => r.rating && r.rating > 0).length;
@@ -114,6 +116,7 @@ export function yearSummary(recs, year) {
   for (const r of rs) months[r.time.getUTCMonth()] += 1;
   const days = new Set(rs.map((r) => isoDate(r.time)));
   const topBody = top(bodies, total, 1)[0];
+  const topCamBody = cam ? top(camBodies, cam, 1)[0] : null;
   return {
     year,
     total,
@@ -122,6 +125,7 @@ export function yearSummary(recs, year) {
     glasses_total: kinds.get("glasses") || 0,
     phone_only: cam === 0,
     top_body: topBody,
+    top_camera_body: topCamBody,
     keep_rate: culled ? pyRound((total - rejected) / total, 4) : null,
     active_days: days.size,
     busiest_month: MONTHS[months.indexOf(Math.max(...months))],
@@ -132,6 +136,7 @@ export function yearSummary(recs, year) {
 export function compute(recs, year, prevYear = null, opts = {}) {
   const lat = opts.lat ?? SF[0];
   const lon = opts.lon ?? SF[1];
+  const tz = opts.tz ?? null;
   const label = opts.label ?? "real";
   const source = opts.source ?? {};
   const photos = source.kind === "photos";
@@ -180,11 +185,16 @@ export function compute(recs, year, prevYear = null, opts = {}) {
 
   const focalRs = [];
   for (const r of rs) {
-    const mm = r.focal35 ?? r.focal;
-    if (!mm) continue;
-    if (photos || ["camera", "unknown"].includes(kind(r.body))) {
-      focalRs.push(pyRound(mm, 0));
+    const k = kind(r.body);
+    let mm = null;
+    if (photos) {
+      if (r.focal35 != null) mm = r.focal35;
+      else if (k === "camera" || k === "unknown") mm = r.focal;
+    } else if (k === "camera" || k === "unknown") {
+      mm = r.focal;
     }
+    if (mm == null || mm < 1 || mm > 2000) continue;
+    focalRs.push(pyRound(mm, 0));
   }
   let focal = null;
   if (focalRs.length) {
@@ -197,7 +207,7 @@ export function compute(recs, year, prevYear = null, opts = {}) {
       return { label: lbl, name, count: c, share: pyRound(c / focalRs.length, 4) };
     });
     const topBucket = buckets.reduce((a, b) => (b.count > a.count ? b : a));
-    const style = FOCAL_BUCKETS.find(([, lo, hi]) => fav >= lo && fav <= hi)[3];
+    const style = FOCAL_BUCKETS.find(([, lo, hi]) => fav >= lo && fav <= hi)?.[3] ?? "telephoto";
     focal = {
       favorite_mm: fav,
       favorite_count: favn,
@@ -217,12 +227,12 @@ export function compute(recs, year, prevYear = null, opts = {}) {
     let g;
     if (hasGps) {
       gpsUsed += 1;
-      g = isGoldenHour(r.time, r.lat, r.lon);
+      g = isGoldenHour(r.time, r.lat, r.lon, 60, r.tzOffset || null);
     } else if (photos) {
       clockUsed += 1;
       g = isClockGoldenHour(hour);
     } else {
-      g = isGoldenHour(r.time, lat, lon);
+      g = isGoldenHour(r.time, lat, lon, 60, tz);
     }
     if (g == null) continue;
     gTotal += 1;
@@ -231,11 +241,11 @@ export function compute(recs, year, prevYear = null, opts = {}) {
   let goldenMethod;
   if (photos) {
     if (gpsUsed && clockUsed) {
-      goldenMethod = "Sun position when GPS is present; otherwise 6–8am and 5–7pm by the camera clock (sunrise/sunset unknown).";
+      goldenMethod = "GPS sun times when present; else 6–8am / 5–7pm clock time.";
     } else if (gpsUsed) {
-      goldenMethod = "Per-photo GPS sun times; golden hour = 60 min after sunrise / before sunset.";
+      goldenMethod = "Per-photo GPS sun times (60 min after sunrise / before sunset).";
     } else {
-      goldenMethod = "Clock time (6–8am and 5–7pm); no GPS, so sunrise/sunset were not computed. Phone pickers often strip location.";
+      goldenMethod = "Clock time (6–8am / 5–7pm) — no GPS in selection.";
     }
   } else {
     goldenMethod = (gpsUsed ? "per-photo GPS where present, else " : "") +
@@ -312,6 +322,7 @@ export function compute(recs, year, prevYear = null, opts = {}) {
     "focal", "golden_hour", "streak", "yoy"]) {
     P[k] = label;
   }
+  if (out.places) P.places = label;
   if (cur.keep_rate == null && !photos) {
     out.meta.notes.push("No reject/pick/rating flags found for this year; keep rate unavailable.");
   }

@@ -3,8 +3,10 @@ import re
 
 _GLASSES = re.compile(r"ray-?ban|meta smart|oakley meta", re.I)
 _PHONE = re.compile(
-    r"pixel|iphone|ipad|galaxy|\bSM-[A-Z]\d|moto|oneplus|nexus|padfone|xperia|huawei|redmi|xiaomi|"
-    r"^C\d{4}$|^X2-00$|nokia|lumia|\bLG-|samsung|phone",
+    r"pixel|iphone|ipad|galaxy|\bSM-[A-Z]\d|\bSCH-|\bSGH-|\bGT-[IN]|\bSHV-|\bSCG\d|\bSC-\d|"
+    r"moto|oneplus|nexus|padfone|xperia|\bXQ-[A-Z]{2}\d{2}\b|huawei|redmi|xiaomi|poco|"
+    r"oppo|\bCPH\d{4}\b|vivo|\bV2\d{3}[A-Z]?\b|realme|honor|zenfone|rog\s*phone|"
+    r"^C\d{4}$|^X2-00$|nokia|lumia|\bLG-|phone",
     re.I,
 )
 

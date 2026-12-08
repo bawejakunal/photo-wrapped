@@ -37,6 +37,7 @@ async function parseOnMain(files, onProgress) {
     try {
       const r = await parsePhotoFile(files[i]);
       if (r) {
+        r.fileIndex = i;
         recs.push(r);
         if (r.dateSource === "file") dateFallback += 1;
       } else skipped += 1;

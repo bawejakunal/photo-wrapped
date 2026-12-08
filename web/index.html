@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Photo Wrapped</title>
 <meta name="description" content="Your year in photographs, as shareable cards. Photos and catalogs never leave this browser.">
+<meta property="og:title" content="Photo Wrapped — Your year in photographs">
+<meta property="og:description" content="Turn a year of phone photos or your Lightroom catalog into screenshot-ready Wrapped cards. 100% on-device — nothing is uploaded.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bawejakunal.github.io/photo-wrapped/">
+<meta property="og:image" content="https://bawejakunal.github.io/photo-wrapped/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Photo Wrapped — Your year in photographs">
+<meta name="twitter:description" content="Turn a year of phone photos or your Lightroom catalog into shareable Wrapped cards. Nothing is uploaded.">
+<meta name="twitter:image" content="https://bawejakunal.github.io/photo-wrapped/og-card.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -12,8 +23,8 @@
 <header id="bar">
   <div class="brand">
     <b>PHOTO&nbsp;WRAPPED</b>
-    <button type="button" id="yr-btn" class="yr-btn" hidden title="Edit year and export">
-      <span id="yr"></span>
+    <button type="button" id="yr-btn" class="yr-btn" hidden title="Edit year, name, and export" aria-label="Edit year, name, and export">
+      <span id="yr"></span><span aria-hidden="true" class="yr-caret">▾</span>
     </button>
   </div>
   <div class="ctl">
@@ -93,30 +104,35 @@
       <button type="button" class="btn ghost" id="edit-close">Done</button>
     </header>
     <div class="controls">
-      <label>Year
+      <label class="edit-for-records">Year
         <select id="year"></select>
       </label>
-      <label>Compare
+      <label class="edit-for-records">Compare
         <select id="prev"></select>
       </label>
       <label>Your name
         <input id="owner" type="text" maxlength="40" placeholder="Your name" value="" autocomplete="nickname">
       </label>
-      <label class="loc-for-catalog">Golden-hour city
+      <label class="loc-for-catalog edit-for-records">Golden-hour city
         <select id="loc">
-          <option value="37.7749,-122.4194,San Francisco" selected>San Francisco</option>
-          <option value="40.7128,-74.0060,New York">New York</option>
-          <option value="51.5074,-0.1278,London">London</option>
-          <option value="34.0522,-118.2437,Los Angeles">Los Angeles</option>
-          <option value="35.6762,139.6503,Tokyo">Tokyo</option>
+          <option value="37.7749,-122.4194,San Francisco,America/Los_Angeles" selected>San Francisco</option>
+          <option value="40.7128,-74.0060,New York,America/New_York">New York</option>
+          <option value="34.0522,-118.2437,Los Angeles,America/Los_Angeles">Los Angeles</option>
+          <option value="41.8781,-87.6298,Chicago,America/Chicago">Chicago</option>
+          <option value="43.6532,-79.3832,Toronto,America/Toronto">Toronto</option>
+          <option value="51.5074,-0.1278,London,Europe/London">London</option>
+          <option value="48.8566,2.3522,Paris,Europe/Paris">Paris</option>
+          <option value="19.0760,72.8777,Mumbai,Asia/Kolkata">Mumbai</option>
+          <option value="35.6762,139.6503,Tokyo,Asia/Tokyo">Tokyo</option>
+          <option value="-33.8688,151.2093,Sydney,Australia/Sydney">Sydney</option>
           <option value="custom">Custom…</option>
         </select>
       </label>
-      <label class="custom-loc loc-for-catalog" hidden>Latitude <input id="lat" type="number" step="0.0001" value="37.7749"></label>
-      <label class="custom-loc loc-for-catalog" hidden>Longitude <input id="lon" type="number" step="0.0001" value="-122.4194"></label>
-      <label class="custom-loc loc-for-catalog" hidden>Place name <input id="locname" type="text" value="San Francisco" maxlength="40"></label>
+      <label class="custom-loc loc-for-catalog edit-for-records" hidden>Latitude <input id="lat" type="number" step="0.0001" value="37.7749"></label>
+      <label class="custom-loc loc-for-catalog edit-for-records" hidden>Longitude <input id="lon" type="number" step="0.0001" value="-122.4194"></label>
+      <label class="custom-loc loc-for-catalog edit-for-records" hidden>Place name <input id="locname" type="text" value="San Francisco" maxlength="40"></label>
     </div>
-    <p class="loc-hint" id="loc-hint">Per-photo GPS is used when Lightroom stored it; otherwise this city. Camera clocks are treated as local civil time.</p>
+    <p class="loc-hint edit-for-records" id="loc-hint">Per-photo GPS is used when Lightroom stored it; otherwise this city. Camera clocks are treated as local civil time.</p>
     <div class="sheet-block">
       <span class="sheet-label">Format</span>
       <div class="fmt-toggle" role="group" aria-label="Card format">
@@ -133,7 +149,7 @@
       </div>
       <span id="dl-status" class="dl-status"></span>
     </div>
-    <div class="sheet-block">
+    <div class="sheet-block edit-for-records">
       <span class="sheet-label" id="load-label">Load something else</span>
       <div class="drop-actions">
         <button type="button" id="pick-photos-again" class="btn ghost">Choose photos</button>
@@ -160,10 +176,12 @@
       <button type="button" id="share-dl" class="btn ghost">Download PNG</button>
       <button type="button" id="copy-caption" class="btn ghost">Copy caption</button>
     </div>
-    <p class="sheet-label">Share caption as text</p>
-    <div class="drop-actions">
-      <a id="share-x" class="btn ghost" target="_blank" rel="noopener">X</a>
-      <a id="share-li" class="btn ghost" target="_blank" rel="noopener">LinkedIn</a>
+    <div class="sheet-block">
+      <p class="sheet-label">Share caption as text</p>
+      <div class="drop-actions">
+        <a id="share-x" class="btn ghost" target="_blank" rel="noopener">X</a>
+        <a id="share-li" class="btn ghost" target="_blank" rel="noopener">LinkedIn</a>
+      </div>
     </div>
     <p id="share-status" class="dl-status"></p>
   </div>
@@ -171,7 +189,6 @@
 
 <div id="capture-stage" aria-hidden="true"></div>
 
-<script src="vendor/sql-wasm.js"></script>
 <script src="vendor/jszip.min.js"></script>
 <script src="vendor/html-to-image.js"></script>
 <script type="module" src="app.js"></script>
