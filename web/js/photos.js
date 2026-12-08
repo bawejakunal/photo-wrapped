@@ -12,7 +12,7 @@ export function isImageFile(file) {
 
 export function isCatalogFile(file) {
   if (!file) return false;
-  return /\.(lrcat|csv|sqlite|db)$/i.test(file.name || "");
+  return /\.(lrcat|csv)$/i.test(file.name || "");
 }
 
 export function imageFilesOf(list) {

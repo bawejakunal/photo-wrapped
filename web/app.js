@@ -1,4 +1,4 @@
-/* Photo Wrapped — public, fully client-side UI. */
+/* Photo Wrapped — 100% client-side web UI (Phone photos + Lightroom .lrcat/.csv). */
 import { CatalogError, readCsvText, readLrcatBuffer, rowsToLrcatRecs, yearsOf } from "./js/ingest.js";
 import { compute } from "./js/stats.js";
 import { SF } from "./js/sun.js";
@@ -10,7 +10,6 @@ import { paletteFromFiles } from "./js/palette.js";
 import * as Cards from "./cards.js";
 
 const $ = (s, r = document) => r.querySelector(s);
-const qs = new URLSearchParams(location.search);
 const WARN_MB = 80;
 const MAX_MB = 400;
 
@@ -44,7 +43,7 @@ function flashOk(msg) {
   flashOk._t = setTimeout(() => {
     if ($("#status").dataset.kind === "ok") setStatus("");
     Cards.fit();
-  }, 2200);
+  }, 2400);
 }
 
 function setDlStatus(msg) {
@@ -108,7 +107,6 @@ function escapeHtml(s) {
 function showResults() {
   closeDialogs();
   document.body.classList.add("has-cards");
-  document.body.classList.remove("readonly-data");
   $("#intro").hidden = true;
   $("#results").hidden = false;
   $("#actions").hidden = false;
@@ -116,17 +114,34 @@ function showResults() {
   $("#yr-btn").hidden = false;
 }
 
-function fillYears(years, prefer, preferPrev) {
+function resetToHome() {
+  closeDialogs();
+  sourceSeq += 1;
+  records = [];
+  sourceMeta = {};
+  sampleMode = false;
+  photoFilesByYear = new Map();
+  paletteByYear = new Map();
+  paletteInFlight = new Set();
+  currentIndex = 0;
+  document.body.classList.remove("has-cards", "source-photos", "ingest-failed");
+  $("#results").hidden = true;
+  $("#actions").hidden = true;
+  $("#share-top").hidden = true;
+  $("#yr-btn").hidden = true;
+  $("#intro").hidden = false;
+  $("#deck").replaceChildren();
+  $("#dots").replaceChildren();
+  $("#banner").textContent = "";
+  setStatus("");
+  setProgress(null);
+}
+
+function fillYears(years) {
   const yearSel = $("#year");
-  const prevSel = $("#prev");
-  const latest = prefer ?? years[years.length - 1];
-  const yOpts = years.slice().reverse();
-  yearSel.innerHTML = yOpts.map((y) => `<option value="${y}">${y}</option>`).join("");
+  const latest = years[years.length - 1];
+  yearSel.innerHTML = years.slice().reverse().map((y) => `<option value="${y}">${y}</option>`).join("");
   yearSel.value = String(latest);
-  const prevDefault = preferPrev ?? (latest - 1);
-  const prevYears = [...new Set([...years, prevDefault, latest - 1])].sort((a, b) => b - a);
-  prevSel.innerHTML = prevYears.map((y) => `<option value="${y}">${y}</option>`).join("");
-  prevSel.value = String(prevDefault);
 }
 
 function cardSections() {
@@ -208,11 +223,10 @@ function recompute({ preserveCard = false } = {}) {
   if (!records.length) return;
   const prevCardId = preserveCard ? currentCardEl()?.getAttribute("data-card") : null;
   const year = Number($("#year").value);
-  const prev = Number($("#prev").value);
   const owner = ($("#owner").value || "").trim();
   const loc = locOpts();
   const label = sampleMode ? "fixture" : "real";
-  const stats = compute(records, year, prev, {
+  const stats = compute(records, year, {
     ...loc, label, owner, source: sourceMeta,
   });
   const photos = sourceMeta.kind === "photos";
@@ -224,21 +238,13 @@ function recompute({ preserveCard = false } = {}) {
     }
   }
   document.body.classList.toggle("source-photos", photos);
-  const hint = $("#loc-hint");
-  if (hint) {
-    hint.textContent = photos
-      ? "Golden hour uses GPS sun times when a photo has coordinates; otherwise 6–8am and 5–7pm by the camera clock. Phone pickers often strip GPS."
-      : "Per-photo GPS is used when Lightroom stored it; otherwise this city. Camera clocks are treated as local civil time.";
-  }
   const bannerHtml = sampleMode
     ? photos
-      ? `<b>Sample photos.</b> Synthetic JPEGs with EXIF — choose your own photos to replace them. Nothing is uploaded.`
-      : `<b>Sample data.</b> Not a real catalog — drop your own <code>.lrcat</code> to replace it.`
+      ? `<b>Sample photos.</b> Synthetic JPEGs with EXIF — choose your own photos to replace them.`
+      : `<b>Sample data.</b> Not a real catalog — choose your own <code>.lrcat</code> or <code>.csv</code> to replace it.`
     : photos
-      ? `<b>Nothing was uploaded.</b> ${(stats.meta.notes || []).map((n) => `<span>${escapeHtml(n)}</span>`).join(" ")}`
-      : (stats.meta.notes || []).length
-        ? stats.meta.notes.map((n) => `<span>${escapeHtml(n)}</span>`).join(" ")
-        : "";
+      ? `<b>Nothing was uploaded.</b> ${(stats.meta.notes || []).map((n) => `<span>${escapeHtml(n)}</span>`).join(" ")}`.trim()
+      : (stats.meta.notes || []).map((n) => `<span>${escapeHtml(n)}</span>`).join(" ");
   Cards.render(stats, { bannerHtml });
   $("#yr").textContent = year;
   let target = 0;
@@ -363,12 +369,12 @@ async function parseLrcatBytes(bytes) {
     const msg = String((e && e.message) || e);
     if (/memory|array buffer|allocation|out of memory/i.test(msg)) {
       throw new CatalogError(
-        "The browser ran out of memory parsing this catalog. Try a smaller copy, an exiftool CSV of one year, or the Python CLI locally.",
+        "The browser ran out of memory parsing this catalog. Try exporting an exiftool CSV of one year.",
         "memory",
       );
     }
     throw new CatalogError(
-      "This doesn't look like a Lightroom Classic catalog (couldn't read it as SQLite). Export an exiftool CSV instead.",
+      "This doesn't look like a Lightroom Classic catalog (couldn't read it as SQLite). Try an exiftool CSV instead.",
       "not-lightroom",
     );
   }
@@ -389,11 +395,11 @@ async function ingestFile(file) {
   const mb = file.size / (1024 * 1024);
   if (mb > MAX_MB) {
     throw new CatalogError(
-      `This file is ${mb.toFixed(0)} MB. Browsers usually cannot hold a catalog that large in memory. Export an exiftool CSV of one year, or use the Python CLI locally.`,
+      `This file is ${mb.toFixed(0)} MB. Browsers usually cannot hold a catalog that large in memory — export an exiftool CSV of one year instead.`,
       "memory",
     );
   }
-  if (mb > WARN_MB && isPhoneViewport() && ["lrcat", "sqlite", "db"].includes(ext)) {
+  if (mb > WARN_MB && isPhoneViewport() && ext === "lrcat") {
     $("#phone-warn").hidden = false;
     $("#phone-warn").textContent = `This catalog is ${mb.toFixed(0)} MB. Phones often run out of memory — you can still try, or export a CSV.`;
   }
@@ -408,7 +414,7 @@ async function ingestFile(file) {
     const recs = readCsvText(text);
     if (!recs.length) {
       throw new CatalogError(
-        "No rows with DateTimeOriginal / CreateDate. Use the exiftool command under No Lightroom? (or a CSV with those columns).",
+        "No rows with DateTimeOriginal / CreateDate. Use the exiftool command under How this works.",
         "parse",
       );
     }
@@ -416,9 +422,9 @@ async function ingestFile(file) {
     return;
   }
 
-  if (!["lrcat", "sqlite", "db"].includes(ext)) {
+  if (ext !== "lrcat") {
     throw new CatalogError(
-      "Please choose a Lightroom Classic catalog (.lrcat) or an exiftool CSV (.csv).",
+      "Lightroom accepts a Classic catalog (.lrcat) or an exiftool CSV (.csv).",
       "not-lightroom",
     );
   }
@@ -427,7 +433,7 @@ async function ingestFile(file) {
   try {
     bytes = new Uint8Array(await file.arrayBuffer());
   } catch {
-    throw new CatalogError("The browser ran out of memory reading this file. Try an exiftool CSV, or the Python CLI.", "memory");
+    throw new CatalogError("The browser ran out of memory reading this file. Try an exiftool CSV.", "memory");
   }
   const recs = await parseLrcatBytes(bytes);
   applyRecords(recs, { type: "lrcat", file: name, records: recs.length });
@@ -440,6 +446,7 @@ async function ingestPhotos(fileList, { sample = false } = {}) {
   const result = await ingestPhotoFiles(files, {
     onProgress: ({ done, total, label }) => setProgress(done, total, label),
   });
+  setProgress(null);
   const byYear = new Map();
   for (const r of result.recs) {
     if (r.fileIndex == null) continue;
@@ -481,6 +488,20 @@ async function loadSamplePhotos() {
   }
 }
 
+async function loadSample() {
+  beginIngest();
+  setStatus("Loading bundled sample catalog…");
+  try {
+    const r = await fetch("fixtures/sample.lrcat", { cache: "no-store" });
+    if (!r.ok) throw new Error("sample catalog missing");
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    const recs = await parseLrcatBytes(bytes);
+    applyRecords(recs, { type: "lrcat", file: "sample.lrcat", records: recs.length, sample: true, synthetic: true });
+  } catch (e) {
+    handleError(e);
+  }
+}
+
 function handleError(e) {
   if (!(e instanceof CatalogError)) console.error(e);
   const msg = e instanceof CatalogError ? e.message : (e && e.message) || String(e);
@@ -496,29 +517,22 @@ async function onFiles(files, prefer) {
   const images = list.filter(isImageFile);
   const catalogs = list.filter(isCatalogFile);
   try {
-    if (prefer === "photos" || (images.length && !catalogs.length)) {
+    if (prefer === "photos") {
       await ingestPhotos(images.length ? images : list);
       return;
     }
-    const file = catalogs[0] || list[0];
-    await ingestFile(file);
+    if (prefer === "catalog") {
+      await ingestFile(catalogs[0] || list[0]);
+      return;
+    }
+    if (images.length && !catalogs.length) {
+      await ingestPhotos(images);
+      return;
+    }
+    await ingestFile(catalogs[0] || list[0]);
   } catch (e) {
     handleError(e);
     setProgress(null);
-  }
-}
-
-async function loadSample() {
-  beginIngest();
-  setStatus("Loading bundled sample catalog…");
-  try {
-    const r = await fetch("fixtures/sample.lrcat", { cache: "no-store" });
-    if (!r.ok) throw new Error("sample catalog missing");
-    const bytes = new Uint8Array(await r.arrayBuffer());
-    const recs = await parseLrcatBytes(bytes);
-    applyRecords(recs, { type: "lrcat", file: "sample.lrcat", records: recs.length, sample: true, synthetic: true });
-  } catch (e) {
-    handleError(e);
   }
 }
 
@@ -715,15 +729,11 @@ function bindDrop() {
   const file = $("#file");
   const photos = $("#photos");
   $("#pick").onclick = (e) => { e.stopPropagation(); file.click(); };
-  $("#pick-again").onclick = () => file.click();
   $("#pick-photos").onclick = (e) => { e.stopPropagation(); photos.click(); };
-  $("#pick-photos-again").onclick = () => photos.click();
   file.onchange = () => { onFiles(file.files, "catalog"); file.value = ""; };
   photos.onchange = () => { onFiles(photos.files, "photos"); photos.value = ""; };
-  $("#sample").onclick = () => loadSample();
-  $("#sample-again").onclick = () => loadSample();
-  $("#sample-photos").onclick = () => loadSamplePhotos();
-  $("#sample-photos-again").onclick = () => loadSamplePhotos();
+  $("#sample").onclick = (e) => { e.stopPropagation(); loadSample(); };
+  $("#sample-photos").onclick = (e) => { e.stopPropagation(); loadSamplePhotos(); };
   bindOneDrop($("#drop"), file, "catalog");
   bindOneDrop($("#drop-photos"), photos, "photos");
 }
@@ -742,8 +752,8 @@ function bindCarousel() {
 }
 
 function bindControls() {
-  ["year", "prev", "lat", "lon", "locname"].forEach((id) => {
-    $("#" + id).addEventListener("change", recompute);
+  ["year", "lat", "lon", "locname"].forEach((id) => {
+    $("#" + id).addEventListener("change", () => recompute());
   });
   $("#owner").addEventListener("input", () => {
     const s = Cards.getStats();
@@ -761,6 +771,7 @@ function bindControls() {
   });
   $("#dl-all-portrait").onclick = (e) => downloadAll("portrait", e.currentTarget);
   $("#dl-all-story").onclick = (e) => downloadAll("story", e.currentTarget);
+  $("#start-over").onclick = () => resetToHome();
   document.querySelectorAll("[data-fmt]").forEach((b) => {
     b.onclick = () => {
       Cards.setFormat(b.dataset.fmt);
@@ -801,43 +812,11 @@ function bindControls() {
   });
 }
 
-async function main() {
+function main() {
   addEventListener("resize", () => {
     Cards.fit();
     if (!$("#results").hidden) goToCard(currentIndex, "auto");
   });
-  if (qs.get("export") === "1") document.body.classList.add("export");
-  if (qs.get("export") === "1" || qs.get("data")) {
-    $("#intro").hidden = true;
-    $("#results").hidden = false;
-    $("#actions").hidden = qs.get("export") === "1";
-    await Cards.initFromQuery();
-    if (qs.get("export") !== "1") {
-      document.body.classList.add("readonly-data");
-      $("#owner").value = Cards.getStats()?.meta?.owner || "";
-      bindCarousel();
-      bindControls();
-      const sel = $("#datasel");
-      if (sel) {
-        const origChange = sel.onchange;
-        sel.onchange = async () => {
-          await origChange?.();
-          $("#owner").value = Cards.getStats()?.meta?.owner || "";
-          currentIndex = 0;
-          renderDots();
-          requestAnimationFrame(() => { Cards.fit(); goToCard(0, "auto"); });
-        };
-      }
-      $("#share-top").hidden = false;
-      $("#yr-btn").hidden = false;
-      $("#actions").hidden = false;
-      document.body.classList.add("has-cards");
-      currentIndex = 0;
-      renderDots();
-      requestAnimationFrame(() => { Cards.fit(); goToCard(0, "auto"); });
-    }
-    return;
-  }
   bindDrop();
   bindCarousel();
   bindControls();
@@ -846,4 +825,4 @@ async function main() {
   document.body.dataset.ready = "1";
 }
 
-main().catch((e) => handleError(e));
+main();
