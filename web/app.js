@@ -625,7 +625,7 @@ async function downloadAll(format, triggerBtn) {
   if (!stats || stats.empty) return;
   return withBusy(triggerBtn, "Building ZIP…", async () => {
     const zip = new JSZip();
-    const folder = zip.folder(format === "story" ? "story-1080x1920" : "portrait-1080x1350");
+    const folder = zip.folder(format === "story" ? "stories-1080x1920" : "posts-1080x1350");
     setDlStatus(`Rendering 0…`);
     const prev = Cards.getFormat();
     Cards.setFormat(format);
@@ -640,7 +640,7 @@ async function downloadAll(format, triggerBtn) {
         folder.file(`${String(i + 1).padStart(2, "0")}-${id}.png`, dataUrl.split(",")[1], { base64: true });
       }
       const blob = await zip.generateAsync({ type: "blob" });
-      saveBlob(blob, `photo-wrapped-${stats.meta.year}-${format === "story" ? "stories" : "4x5"}.zip`);
+      saveBlob(blob, `photo-wrapped-${stats.meta.year}-${format === "story" ? "stories" : "posts"}.zip`);
       setDlStatus("ZIP saved.");
     } catch (e) {
       setDlStatus("Could not build ZIP: " + (e.message || e));

@@ -34,7 +34,7 @@ export function linkedInIntentUrl(pageUrl) {
 
 export function pngFileName(stats, cardId, format) {
   const year = stats?.meta?.year || "year";
-  const fmt = format === "story" ? "stories" : "4x5";
+  const fmt = format === "story" ? "stories" : "posts";
   return `photo-wrapped-${year}-${cardId}-${fmt}.png`;
 }
 

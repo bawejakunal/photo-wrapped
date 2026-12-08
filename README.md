@@ -13,7 +13,7 @@ Open `https://bawejakunal.github.io/photo-wrapped/` (or run locally from `web/`)
 
 Then:
 - Swipe through your year’s cards (Total, Busiest month/day, Gear/Camera mix, Keep rate for Lightroom, Favorite focal length, Golden hour / Night owl, Longest streak, Top locations by City/State/Country, Color palette, Summary).
-- Tap the year pill (`2026 ▾`) to change year, add your name, set your golden-hour city (Lightroom), switch between **4:5** (`1080×1350`) and **Stories** (`1080×1920`), or download all cards as a ZIP.
+- Tap the year pill (`2026 ▾`) to change year, add your name, set your golden-hour city (Lightroom), switch between **Posts** (`1080×1350`) and **Stories** (`1080×1920`), or download all cards as a ZIP.
 - Tap **Share** (native Web Share API on mobile, or copy/download PNG + X / LinkedIn captions on desktop).
 
 ### exiftool CSV fallback

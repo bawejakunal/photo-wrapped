@@ -25,7 +25,7 @@ ok("tweet url", tweet.includes("photo-wrapped"));
 const li = linkedInIntentUrl("https://bawejakunal.github.io/photo-wrapped/");
 ok("linkedin", li.startsWith("https://www.linkedin.com/sharing/share-offsite/?") && li.includes("photo-wrapped"));
 
-ok("png name 4x5", pngFileName(stats, "title", "portrait") === "photo-wrapped-2026-title-4x5.png");
+ok("png name posts", pngFileName(stats, "title", "portrait") === "photo-wrapped-2026-title-posts.png");
 ok("png name stories", pngFileName(stats, "keep", "story") === "photo-wrapped-2026-keep-stories.png");
 
 const fakeFile = { name: "card.png", type: "image/png" };

@@ -4,7 +4,7 @@ Instructions and conventions for AI coding agents working in `photo-wrapped`.
 
 ## Project Overview
 
-**Photo Wrapped** is a **100% static, web-only** app that generates screenshot-ready single-year photography wrapped cards (`1080×1350` 4:5 and `1080×1920` 9:16 Stories) entirely in the browser.
+**Photo Wrapped** is a **100% static, web-only** app that generates screenshot-ready single-year photography wrapped cards (`1080×1350` Posts and `1080×1920` Stories) entirely in the browser.
 
 - **Two upload sources only**:
   1. **Phone**: image files (`JPEG`/`HEIC` camera roll photos — EXIF headers only).
@@ -96,7 +96,7 @@ python3 -m http.server -d web --bind 127.0.0.1 8765
 
 - **Security / XSS**: EXIF fields (`Model`, `LensModel`, `Make`), CSV columns, filenames, and user inputs (`#owner`, `#locname`) are untrusted. Always escape strings with `esc()` (`cards.js`) or `escapeHtml()` (`app.js`) before inserting into `innerHTML`.
 - **Card Authoring & PNG Export**:
-  - Cards in `web/cards.js` / `web/style.css` are authored in native `1080×1350` (`4:5`) and `1080×1920` (`story`) pixels and scaled down visually using `--s`.
+  - Cards in `web/cards.js` / `web/style.css` are authored in native `1080×1350` (`portrait` / Posts) and `1080×1920` (`story` / Stories) pixels and scaled down visually using `--s`.
   - Cards use semantic surface/ink/accent CSS custom properties (`--bg`, `--ink`, `--ink2`, `--ink3`, `--a`, `--rule`, `--surface`, `--bar-off`) across light archival paper and dark matte film-stock palettes — avoid hardcoded white fills inside SVGs.
   - PNG export clones the card into `#capture-stage` at `transform: none` (`1080×H`) and captures via `html-to-image` (`SVG <foreignObject>`). Always visually verify exported PNGs on both light and dark cards after visual edits.
 - **Mobile-First UX**:
@@ -111,5 +111,5 @@ Before finishing a change:
 2. Add or update tests in `tests/js/` for any new ingest rule, stat, geocoding, device classifier, or share helper.
 3. Smoke-test `web/` in a real browser (desktop and mobile ~`390×844` viewport):
    - Verify 0 console errors, 0 failed network requests, and 0 third-party requests.
-   - Exercise both **Phone** sample and **Lightroom** sample, Edit/Export controls, Share/Download PNG, and format switching (`4:5` ↔ `Stories`).
+   - Exercise both **Phone** sample and **Lightroom** sample, Edit/Export controls, Share/Download PNG, and format switching (`Posts` ↔ `Stories`).
 4. Run `git status` to ensure no real catalog/EXIF/temp files were left behind.
