@@ -6,6 +6,8 @@ import {
   captionFor, linkedInIntentUrl, pageShareUrl, pngFileName, shareFilePayloads, tweetIntentUrl,
 } from "./js/share.js";
 import { imageFilesOf, ingestPhotoFiles, isCatalogFile, isImageFile, readingLabel } from "./js/photos.js";
+import { filesFromDataTransfer, pickerHint, supportsDirectoryPicker } from "./js/folder.js";
+import { ingestZipFiles, isZipFile, ZIP_WARN_BYTES } from "./js/zip-import.js";
 import { paletteFromFiles } from "./js/palette.js";
 import * as Cards from "./cards.js";
 
@@ -238,12 +240,17 @@ function recompute({ preserveCard = false } = {}) {
     }
   }
   document.body.classList.toggle("source-photos", photos);
+  const skippedBit = sourceMeta.skipped
+    ? ` ${sourceMeta.skipped.toLocaleString("en-US")} unreadable file${sourceMeta.skipped === 1 ? "" : "s"} skipped.`
+    : "";
   const bannerHtml = sampleMode
     ? photos
-      ? `<b>Sample photos.</b> Synthetic JPEGs with EXIF — choose your own photos to replace them.`
+      ? sourceMeta.type === "zip"
+        ? `<b>Sample Takeout zip.</b> Bundled JPEGs plus JSON sidecars — choose your own zip or photos to replace them.${skippedBit}`
+        : `<b>Sample photos.</b> Synthetic JPEGs with EXIF — choose your own photos to replace them.`
       : `<b>Sample data.</b> Not a real catalog — choose your own <code>.lrcat</code> or <code>.csv</code> to replace it.`
     : photos
-      ? `<b>Nothing was uploaded.</b> ${(stats.meta.notes || []).map((n) => `<span>${escapeHtml(n)}</span>`).join(" ")}`.trim()
+      ? `<b>Nothing was uploaded.</b>${skippedBit} ${(stats.meta.notes || []).map((n) => `<span>${escapeHtml(n)}</span>`).join(" ")}`.trim()
       : (stats.meta.notes || []).map((n) => `<span>${escapeHtml(n)}</span>`).join(" ");
   Cards.render(stats, { bannerHtml });
   $("#yr").textContent = year;
@@ -288,7 +295,10 @@ function applyRecords(recs, meta, filesByYear = null) {
   fillYears(years);
   document.body.classList.remove("ingest-failed");
   setDlStatus("");
-  flashOk(`${recs.length.toLocaleString("en-US")} photos · ${years.join(", ")}`);
+  const bits = [`${recs.length.toLocaleString("en-US")} photos`, years.join(", ")];
+  if (meta.skipped) bits.push(`${meta.skipped.toLocaleString("en-US")} skipped`);
+  if (meta.zips) bits.push(`${meta.zips} zip${meta.zips === 1 ? "" : "s"}`);
+  flashOk(bits.join(" · "));
   recompute();
   jumpToResults();
 }
@@ -439,11 +449,16 @@ async function ingestFile(file) {
   applyRecords(recs, { type: "lrcat", file: name, records: recs.length });
 }
 
-async function ingestPhotos(fileList, { sample = false } = {}) {
+function zipWarnMessage() {
+  return "This zip is over 2 GB. The browser may struggle — split the Takeout export into smaller zips if it hangs.";
+}
+
+async function ingestPhotos(fileList, { sample = false, type = "photos" } = {}) {
   beginIngest();
-  const files = imageFilesOf(fileList);
+  const all = [...(fileList || [])];
+  const files = imageFilesOf(all);
   setStatus("");
-  const result = await ingestPhotoFiles(files, {
+  const result = await ingestPhotoFiles(all, {
     onProgress: ({ done, total, label }) => setProgress(done, total, label),
   });
   setProgress(null);
@@ -458,13 +473,42 @@ async function ingestPhotos(fileList, { sample = false } = {}) {
   }
   const meta = {
     kind: "photos",
-    type: "photos",
+    type,
     records: result.recs.length,
     skipped: result.skipped,
     dateFallback: result.dateFallback,
+    sidecarDates: result.sidecarDates,
+    sidecarGps: result.sidecarGps,
     sample,
   };
   applyRecords(result.recs, meta, byYear);
+}
+
+async function ingestZips(fileList, { sample = false } = {}) {
+  beginIngest();
+  const files = [...(fileList || [])].filter(isZipFile);
+  const totalBytes = files.reduce((s, f) => s + (f.size || 0), 0);
+  if (totalBytes >= ZIP_WARN_BYTES) setStatus(zipWarnMessage(), "warn");
+  else setStatus("");
+  const result = await ingestZipFiles(files, {
+    onProgress: ({ done, total, label, warn }) => {
+      setProgress(done, total, label);
+      if (warn) setStatus(zipWarnMessage(), "warn");
+    },
+  });
+  applyRecords(result.recs, {
+    kind: "photos",
+    type: "zip",
+    records: result.recs.length,
+    skipped: result.skipped,
+    dateFallback: result.dateFallback,
+    sidecarDates: result.sidecarDates,
+    sidecarGps: result.sidecarGps,
+    zips: result.zips,
+    sample,
+  });
+  if (result.oversized) setStatus(zipWarnMessage(), "warn");
+  setProgress(null);
 }
 
 async function loadSamplePhotos() {
@@ -516,9 +560,14 @@ async function onFiles(files, prefer) {
   if (!list.length) return;
   const images = list.filter(isImageFile);
   const catalogs = list.filter(isCatalogFile);
+  const zips = list.filter(isZipFile);
   try {
-    if (prefer === "photos") {
-      await ingestPhotos(images.length ? images : list);
+    if (prefer === "zip" || (zips.length && !catalogs.length && (prefer === "photos" || prefer === "folder" || !images.length))) {
+      await ingestZips(zips.length ? zips : list);
+      return;
+    }
+    if (prefer === "photos" || prefer === "folder" || (images.length && !catalogs.length)) {
+      await ingestPhotos(list, { type: prefer === "folder" ? "folder" : "photos" });
       return;
     }
     if (prefer === "catalog") {
@@ -716,24 +765,58 @@ function bindOneDrop(el, input, prefer) {
   ["dragenter", "dragover"].forEach((ev) => {
     el.addEventListener(ev, (e) => { e.preventDefault(); el.classList.add("over"); });
   });
-  ["dragleave", "drop"].forEach((ev) => {
-    el.addEventListener(ev, (e) => { e.preventDefault(); el.classList.remove("over"); });
+  el.addEventListener("dragleave", (e) => { e.preventDefault(); el.classList.remove("over"); });
+  el.addEventListener("drop", async (e) => {
+    e.preventDefault();
+    el.classList.remove("over");
+    let files;
+    try {
+      files = await filesFromDataTransfer(e.dataTransfer);
+    } catch {
+      files = [...(e.dataTransfer?.files || [])];
+    }
+    onFiles(files, prefer);
   });
-  el.addEventListener("drop", (e) => onFiles(e.dataTransfer.files, prefer));
   el.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); }
   });
 }
 
+async function loadSampleZip() {
+  beginIngest();
+  setStatus("Loading bundled Takeout sample zip…");
+  try {
+    const r = await fetch("fixtures/import/takeout.zip", { cache: "no-store" });
+    if (!r.ok) throw new CatalogError("Sample zip is missing from this build.", "empty");
+    const blob = await r.blob();
+    const file = new File([blob], "takeout.zip", { type: "application/zip" });
+    await ingestZips([file], { sample: true });
+  } catch (e) {
+    handleError(e);
+  }
+}
+
 function bindDrop() {
   const file = $("#file");
   const photos = $("#photos");
+  const folder = $("#folder");
+  const zips = $("#zips");
+  const hint = $("#picker-hint");
+  if (hint) hint.textContent = pickerHint();
+  const folderOnly = document.querySelectorAll(".folder-only");
+  const showFolder = supportsDirectoryPicker();
+  folderOnly.forEach((el) => { el.hidden = !showFolder; });
   $("#pick").onclick = (e) => { e.stopPropagation(); file.click(); };
   $("#pick-photos").onclick = (e) => { e.stopPropagation(); photos.click(); };
+  $("#pick-folder")?.addEventListener("click", (e) => { e.stopPropagation(); folder?.click(); });
+  $("#pick-zips")?.addEventListener("click", (e) => { e.stopPropagation(); zips?.click(); });
   file.onchange = () => { onFiles(file.files, "catalog"); file.value = ""; };
   photos.onchange = () => { onFiles(photos.files, "photos"); photos.value = ""; };
+  if (folder) folder.onchange = () => { onFiles(folder.files, "folder"); folder.value = ""; };
+  if (zips) zips.onchange = () => { onFiles(zips.files, "zip"); zips.value = ""; };
   $("#sample").onclick = (e) => { e.stopPropagation(); loadSample(); };
   $("#sample-photos").onclick = (e) => { e.stopPropagation(); loadSamplePhotos(); };
+  $("#sample-zip")?.addEventListener("click", (e) => { e.stopPropagation(); loadSampleZip(); });
   bindOneDrop($("#drop"), file, "catalog");
   bindOneDrop($("#drop-photos"), photos, "photos");
 }

@@ -117,6 +117,36 @@ export function recFromExif(exif, extras = {}) {
   return r;
 }
 
+export function looksLikeImageHeader(bytes) {
+  const u = bytes instanceof Uint8Array ? bytes
+    : bytes instanceof ArrayBuffer ? new Uint8Array(bytes)
+    : null;
+  if (!u || u.length < 4) return false;
+  if (u[0] === 0xff && u[1] === 0xd8) return true; // JPEG
+  if (u[0] === 0x89 && u[1] === 0x50 && u[2] === 0x4e && u[3] === 0x47) return true; // PNG
+  if (u[0] === 0x49 && u[1] === 0x49) return true; // TIFF/DNG/CR2/NEF/ARW (LE)
+  if (u[0] === 0x4d && u[1] === 0x4d) return true; // TIFF (BE)
+  if (u[0] === 0x52 && u[1] === 0x49 && u[2] === 0x46 && u[3] === 0x46) return true; // WEBP
+  if (u.length >= 12) {
+    const tag = String.fromCharCode(u[4], u[5], u[6], u[7]);
+    if (tag === "ftyp") return true; // HEIC/HEIF/AVIF
+  }
+  return false;
+}
+
+async function sniffHeader(input) {
+  if (input instanceof Uint8Array || input instanceof ArrayBuffer) return looksLikeImageHeader(input);
+  if (typeof input?.slice === "function") {
+    try {
+      const buf = await input.slice(0, 16).arrayBuffer();
+      return looksLikeImageHeader(buf);
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 export async function parsePhotoBytes(input, extras = {}) {
   let exif;
   try {
@@ -124,7 +154,8 @@ export async function parsePhotoBytes(input, extras = {}) {
   } catch {
     exif = null;
   }
-  return recFromExif(exif || {}, extras);
+  const imageLike = await sniffHeader(input);
+  return recFromExif(exif || {}, imageLike ? extras : {});
 }
 
 export async function parsePhotoFile(file) {

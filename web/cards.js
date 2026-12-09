@@ -145,19 +145,20 @@ function cards() {
   const body0 = S.top_bodies[0];
   const camBody = S.top_camera_body || body0;
   const showKeep = !photos;
-  const showPlaces = Boolean(S.places && S.places.top && S.places.top.length);
+  const showStreak = !photos || !S.meta.hide_streak;
+  const showPlaces = Boolean(S.places && S.places.top && S.places.top.length) && (!photos || !S.meta.hide_places);
   const showPalette = Boolean(S.palette && S.palette.colors && S.palette.colors.length);
-  // title, month, gear, focal, golden, streak, sum — plus optional keep/places/palette
-  const N = 7 + (showKeep ? 1 : 0) + (showPlaces ? 1 : 0) + (showPalette ? 1 : 0);
+  // title, month, gear, focal, golden, sum — plus optional keep/streak/places/palette
+  const N = 6 + (showKeep ? 1 : 0) + (showStreak ? 1 : 0) + (showPlaces ? 1 : 0) + (showPalette ? 1 : 0);
   let seq = 0;
   const n = () => { seq += 1; return seq; };
 
   list.push(shell("title", n(), N, "c-title", "Photo Wrapped",
     `<div class="kicker">${titleKicker(Y)}</div><div class="sp"></div>
      <div class="huge">${fmt(S.total)}</div>
-     <div class="h2" style="margin-top:6px">${photos ? `${noun} this year` : phoneOnly ? "frames in your pocket" : "frames clicked"}</div>
+     <div class="h2" style="margin-top:6px">${photos ? `${noun} you picked` : phoneOnly ? "frames in your pocket" : "frames clicked"}</div>
      <p class="lede">${photos
-      ? `Peak month: <b>${esc(S.busiest_month.name)}</b> across <b>${fmt(S.active_days)}</b> days.`
+      ? `From <b>${fmt(S.total)}</b> photos you picked. Peak month: <b>${esc(S.busiest_month.name)}</b> across <b>${fmt(S.active_days)}</b> days.`
       : phoneOnly
         ? `The <b>pocket year</b>: every frame came from a phone${S.kinds.glasses ? " or smart glasses" : ""}. Peak month: <b>${esc(S.busiest_month.name)}</b>.`
         : `<b>${fmt(cam)}</b> on the ${esc(shortBody(camBody.name))}${S.kinds.phone ? `, ${fmt(S.kinds.phone)} on phone` : ""}. Peak month: <b>${esc(S.busiest_month.name)}</b>.`}</p>
@@ -229,12 +230,14 @@ function cards() {
     G ? esc(G.method) : ""));
 
   const T = S.streak;
-  list.push(shell("streak", n(), N, "c-streak", "On a roll",
-    T ? `<div class="kicker">Longest shooting streak</div><div class="huge" style="font-size:340px">${T.days}<span style="font-size:120px"> day${T.days > 1 ? "s" : ""}</span></div>
-        <p class="lede"><b>${esc(dstr(T.start))}</b>${T.days > 1 ? ` → <b>${esc(dstr(T.end))}</b>` : ""}<br><span class="muted">${T.days > 1 ? `A ${photos ? "photo" : "frame"} every single day.` : "Back-to-back days were rare this year."}</span></p>
-        <div class="sp"></div>${streakDots(T.days)}
-        ${S.active_days ? `<p class="note">${fmt(S.active_days)} days with ${photos ? "photos" : "a camera in hand"} this year.</p>` : ""}`
-      : `<div class="kicker">Longest streak</div><div class="h1">—</div>`));
+  if (showStreak) {
+    list.push(shell("streak", n(), N, "c-streak", "On a roll",
+      T ? `<div class="kicker">Longest shooting streak</div><div class="huge" style="font-size:340px">${T.days}<span style="font-size:120px"> day${T.days > 1 ? "s" : ""}</span></div>
+          <p class="lede"><b>${esc(dstr(T.start))}</b>${T.days > 1 ? ` → <b>${esc(dstr(T.end))}</b>` : ""}<br><span class="muted">${T.days > 1 ? `A ${photos ? "photo" : "frame"} every single day.` : "Back-to-back days were rare this year."}</span></p>
+          <div class="sp"></div>${streakDots(T.days)}
+          ${S.active_days ? `<p class="note">${fmt(S.active_days)} days with ${photos ? "photos" : "a camera in hand"} this year.</p>` : ""}`
+        : `<div class="kicker">Longest streak</div><div class="h1">—</div>`));
+  }
 
   if (showPlaces) {
     const P = S.places;
@@ -270,13 +273,13 @@ function cards() {
   list.push(shell("sum", n(), N, "c-sum", "Your year in a nutshell",
     `<div class="h1" style="font-size:110px;margin-bottom:40px">${Y}, <span style="color:var(--a)">wrapped.</span></div>
      <div class="tiles">
-      ${t(photos ? "Photos" : "Frames", fmt(S.total), `${fmt(S.active_days)} active days`)}
+      ${t(photos ? "Photos" : "Frames", fmt(S.total), photos ? "you picked" : `${fmt(S.active_days)} active days`)}
       ${t("Busiest month", esc(S.busiest_month.name), fmt(S.busiest_month.count) + " " + noun)}
       ${t(photos ? "Top camera" : "Top body", esc(shortBody(body0.name)), pct(body0.share) + " of the year", 1)}
       ${keepTile}
       ${t("Favorite focal", F ? F.favorite_mm + "mm" : "—", F ? esc(F.style) : "fixed lens")}
       ${t("Golden hour", G && G.share != null ? pct(G.share) : "—", "of your " + noun)}
-      ${t("Longest streak", T ? T.days + (T.days > 1 ? " days" : " day") : "—", T ? esc(dstr(T.start)) : "")}
+      ${t("Longest streak", (photos && S.meta.hide_streak) ? "—" : (T ? T.days + (T.days > 1 ? " days" : " day") : "—"), (photos && S.meta.hide_streak) ? "too few days" : (T ? esc(dstr(T.start)) : ""))}
       ${eighthTile}
      </div>`));
   return list;

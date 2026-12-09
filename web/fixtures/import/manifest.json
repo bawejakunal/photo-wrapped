@@ -1,0 +1,11 @@
+{
+  "sidecarTimestamp": 1775055600,
+  "sidecarDate": "2026-04-01 15:00:00",
+  "tokyo": [
+    35.6762,
+    139.6503
+  ],
+  "zip": "takeout.zip",
+  "zipExtra": "takeout-extra.zip",
+  "folder": "folder"
+}

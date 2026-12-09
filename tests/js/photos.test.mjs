@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { parsePhotoBytes, recFromExif } from "../../web/js/exif.js";
 import { kind as deviceKind } from "../../web/js/devices.js";
 import { lensKind } from "../../web/js/phone-lens.js";
-import { compute, isClockGoldenHour, isNightOwlHour } from "../../web/js/stats.js";
+import { compute, isClockGoldenHour, isNightOwlHour, photoCardFlags } from "../../web/js/stats.js";
 import { isGoldenHour, naive, parseOffsetMinutes } from "../../web/js/sun.js";
 import { readingLabel } from "../../web/js/photos.js";
 import { captionFor } from "../../web/js/share.js";
@@ -113,6 +113,13 @@ ok("places resolved to City, State, Country",
   stats.places.top[0].name === "San Francisco, CA, USA" &&
   stats.places.top[1].name === "New York, NY, USA",
   JSON.stringify(stats.places));
+ok("places present", stats.places && stats.places.gps_photos >= 8, JSON.stringify(stats.places));
+ok("sample keeps streak card", stats.meta.hide_streak !== true);
+ok("sample keeps places card", stats.meta.hide_places !== true);
+ok("sample card flags", (() => {
+  const f = photoCardFlags(stats);
+  return f.streak && !f.yoy && f.places && !f.keep;
+})());
 ok("busiest month March", stats.busiest_month.name === "March");
 ok("busiest day March 15", stats.busiest_day.date === "2026-03-15" && stats.busiest_day.count === 6,
   JSON.stringify(stats.busiest_day));

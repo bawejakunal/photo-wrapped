@@ -7,7 +7,7 @@ Instructions and conventions for AI coding agents working in `photo-wrapped`.
 **Photo Wrapped** is a **100% static, web-only** app that generates screenshot-ready single-year photography wrapped cards (`1080×1350` Posts and `1080×1920` Stories) entirely in the browser.
 
 - **Two upload sources only**:
-  1. **Phone**: image files (`JPEG`/`HEIC` camera roll photos — EXIF headers only).
+  1. **Phone**: image files (`JPEG`/`HEIC` camera roll photos — EXIF headers only). Desktop folder picker and Google Takeout `.zip` files are extra ways into this same Phone source.
   2. **Lightroom**: Classic `.lrcat` SQLite catalog or exiftool `.csv`.
 - **Single-year focus**: One wrapped year per deck (no multi-year comparison).
 - **Deployment**: Static files in `web/`, auto-deployed to GitHub Pages at `/photo-wrapped/` via `.github/workflows/pages.yml` on every push to `main`.
@@ -61,6 +61,9 @@ web/                        # Static GitHub Pages site (deployed verbatim)
 │   ├── phone-lens.js       # Phone lens string & 35mm-eq classifier
 │   ├── photos.js           # Chunked phone-photo ingest (Web Worker + main-thread fallback)
 │   ├── photos-worker.js    # Module Web Worker for non-blocking EXIF parsing
+│   ├── folder.js           # Directory picker, DataTransfer folder drop, platform picker hint
+│   ├── takeout.js          # Google Takeout JSON sidecar date/GPS merge
+│   ├── zip-import.js       # Sequential JSZip ingest of Takeout archives
 │   ├── palette.js          # Optional on-device dominant color palette via createImageBitmap
 │   └── share.js            # Share captions, iOS-safe Web Share payloads, X/LinkedIn URLs
 ├── vendor/                 # Vendored third-party libs (sql-wasm, jszip, html-to-image, exifr-lite)
@@ -70,7 +73,8 @@ web/                        # Static GitHub Pages site (deployed verbatim)
 tests/js/
 ├── catalog.test.mjs        # Lightroom .lrcat, CSV, stats, sun TZ, devices, and places tests
 ├── share.test.mjs          # Unit tests for web/js/share.js
-└── photos.test.mjs         # End-to-end EXIF → stats tests on synthetic phone JPEGs
+├── photos.test.mjs         # End-to-end EXIF → stats tests on synthetic phone JPEGs
+└── import.test.mjs         # Takeout sidecars, zip/folder ingest, small-sample card gating
 ```
 
 ## Development & Testing Commands
@@ -85,6 +89,7 @@ npm test
 node tests/js/catalog.test.mjs
 node tests/js/share.test.mjs
 node tests/js/photos.test.mjs
+node tests/js/import.test.mjs
 
 # Run web app locally (use any static HTTP server; ES modules & WASM fail over file://)
 npx --yes serve web -l 8765
@@ -107,7 +112,7 @@ python3 -m http.server -d web --bind 127.0.0.1 8765
 ## Pre-Commit Verification Checklist
 
 Before finishing a change:
-1. Run `npm test` and confirm all JS test suites (`catalog.test.mjs`, `share.test.mjs`, `photos.test.mjs`) pass.
+1. Run `npm test` and confirm all JS test suites (`catalog.test.mjs`, `share.test.mjs`, `photos.test.mjs`, `import.test.mjs`) pass.
 2. Add or update tests in `tests/js/` for any new ingest rule, stat, geocoding, device classifier, or share helper.
 3. Smoke-test `web/` in a real browser (desktop and mobile ~`390×844` viewport):
    - Verify 0 console errors, 0 failed network requests, and 0 third-party requests.

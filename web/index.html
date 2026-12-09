@@ -45,11 +45,17 @@
     <div id="drop-photos" class="drop" tabindex="0" role="button" aria-label="Choose photos from your phone">
       <div class="drop-kicker">Phone</div>
       <input id="photos" type="file" multiple accept="image/*" hidden>
+      <input id="folder" type="file" multiple webkitdirectory hidden>
+      <input id="zips" type="file" multiple accept=".zip,application/zip,application/x-zip-compressed" hidden>
       <div class="drop-actions">
         <button type="button" id="pick-photos" class="btn">Choose photos</button>
+        <button type="button" id="pick-folder" class="btn ghost folder-only">Choose a folder</button>
+        <button type="button" id="pick-zips" class="btn ghost">Choose zip</button>
         <button type="button" id="sample-photos" class="btn ghost">Try sample</button>
+        <button type="button" id="sample-zip" class="btn ghost">Try zip sample</button>
       </div>
-      <p class="drop-sub">JPEG or HEIC from your camera roll.</p>
+      <p id="picker-hint" class="drop-hint">Tip: pick an album or drag across the grid to select many; even 100 favorites works.</p>
+      <p class="drop-sub">JPEG, HEIC, PNG, or a Google Takeout <code>.zip</code>. Drag a folder or zip here on desktop.</p>
     </div>
     <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose a Lightroom catalog or CSV">
       <div class="drop-kicker">Lightroom</div>
@@ -64,6 +70,7 @@
   <details class="disclose">
     <summary>How this works</summary>
     <p>Everything stays in your browser. Phone photos are read for EXIF headers only (capture time, camera, lens, GPS). Lightroom catalogs parse locally using SQLite WebAssembly. No server, no account, no analytics.</p>
+    <p>Browsers have no select-all in the photo picker. On iPhone, tap a photo then drag across rows; on Android, long-press then drag. On desktop, <b>Choose a folder</b> or drop a folder. Google Takeout (Google Photos) exports as one or more <code>.zip</code> files — pick them here; Takeout’s per-photo JSON is used when EXIF is missing. Zips over ~2&nbsp;GB may stall the tab; split the export if that happens.</p>
     <p>Prefer a CSV instead of <code>.lrcat</code>? Export one with exiftool:</p>
     <pre>exiftool -csv -n -r -ext cr2 -ext cr3 -ext arw -ext nef -ext dng -ext jpg \
   -DateTimeOriginal -Model -LensModel -FocalLength -Rating -Pick \

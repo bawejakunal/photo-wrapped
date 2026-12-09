@@ -4,6 +4,6 @@
   "type": "module",
   "description": "100% on-device Photo Wrapped web app",
   "scripts": {
-    "test": "node tests/js/catalog.test.mjs && node tests/js/share.test.mjs && node tests/js/photos.test.mjs"
+    "test": "node tests/js/catalog.test.mjs && node tests/js/share.test.mjs && node tests/js/photos.test.mjs && node tests/js/import.test.mjs"
   }
 }

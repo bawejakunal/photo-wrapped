@@ -76,6 +76,27 @@ export function isNightOwlHour(hour) {
 const PLACES_MIN_GPS = 3;
 const PLACE_GRID = 0.1; // ~11 km pre-bucketing before city lookup
 
+/** Hide weak phone-photo cards when the selection is a few dozen files, not a year. */
+export const PHOTO_GATES = {
+  streakMinDays: 3,
+  streakMinActiveDays: 4,
+  placesMinGps: 8,
+  placesMinShare: 0.1,
+};
+
+export function photoCardFlags(stats) {
+  const photos = stats?.meta?.source?.kind === "photos" || stats?.meta?.hide_keep === true;
+  if (!photos) {
+    return { streak: true, yoy: false, places: false, keep: true };
+  }
+  return {
+    streak: !stats.meta?.hide_streak,
+    yoy: false,
+    places: Boolean(stats.places) && !stats.meta?.hide_places,
+    keep: false,
+  };
+}
+
 function placesFrom(rs) {
   const gps = rs.filter((r) => r.lat != null && r.lon != null);
   if (gps.length < PLACES_MIN_GPS) return null;
@@ -299,6 +320,9 @@ export function compute(recs, year, opts = {}) {
     };
     out.meta.noun = "photos";
     out.meta.hide_keep = true;
+    const G = PHOTO_GATES;
+    out.meta.hide_streak = !out.streak || out.streak.days < G.streakMinDays || out.active_days < G.streakMinActiveDays;
+    out.meta.hide_places = !places || places.gps_photos < G.placesMinGps || places.share < G.placesMinShare;
     const fileDates = rs.filter((r) => r.dateSource === "file").length;
     if (fileDates) {
       out.meta.notes.push(
@@ -306,7 +330,10 @@ export function compute(recs, year, opts = {}) {
       );
     }
     if (!gpsUsed) {
-      out.meta.notes.push("No GPS in this selection — Locations is hidden.");
+      out.meta.notes.push("No GPS in this selection — Locations is hidden. iOS and Android pickers often strip location.");
+    }
+    if (out.meta.hide_streak) {
+      out.meta.notes.push("The streak card is hidden — this selection doesn’t cover enough days.");
     }
   }
 
