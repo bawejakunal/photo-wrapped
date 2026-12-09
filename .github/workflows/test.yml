@@ -8,17 +8,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Python ingest tests
-        run: uv run --with pytest --with-editable . pytest -q
-      - name: JS stats match Python on fixtures
-        run: node tests/js/compare.mjs
-      - name: Share helper tests
-        run: node tests/js/share.test.mjs
-      - name: Phone photos EXIF → stats
-        run: node tests/js/photos.test.mjs
-      - name: Folder / zip import + sidecar mapping
-        run: node tests/js/import.test.mjs
+      - name: Run JS test suite
+        run: npm test

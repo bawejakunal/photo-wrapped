@@ -14,7 +14,7 @@ export function isImageFile(file) {
 
 export function isCatalogFile(file) {
   if (!file) return false;
-  return /\.(lrcat|csv|sqlite|db)$/i.test(file.name || "");
+  return /\.(lrcat|csv)$/i.test(file.name || "");
 }
 
 export function imageFilesOf(list) {
@@ -54,8 +54,10 @@ async function parseOnMain(files, onProgress, sidecars) {
         const path = f.webkitRelativePath || f.name || "";
         r = mergeSidecar(r, lookupSidecar(path, sidecars));
       }
-      if (r) recs.push(r);
-      else skipped += 1;
+      if (r) {
+        r.fileIndex = i;
+        recs.push(r);
+      } else skipped += 1;
     } catch {
       skipped += 1;
     }

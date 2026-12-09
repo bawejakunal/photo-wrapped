@@ -62,6 +62,17 @@ function columnNames(db, table) {
   return out;
 }
 
+export function rowsToLrcatRecs(rows) {
+  const out = [];
+  for (const r of rows) {
+    const t = parseTime(r.t);
+    if (t == null) continue;
+    const pick = r.pick || 0;
+    out.push(rec(t, r.body, r.lens, r.focal, pick < 0, pick > 0, r.rating || 0, r.lat ?? null, r.lon ?? null));
+  }
+  return out;
+}
+
 /** Read a Lightroom Classic catalog from an already-opened sql.js Database. */
 export function readLrcatDb(db) {
   const tables = tableNames(db);
@@ -90,20 +101,14 @@ export function readLrcatDb(db) {
     left join AgInternedExifLens l on l.id_local = e.lensRef
     where ${where.join(" and ")}
   `;
-  const out = [];
+  const rows = [];
   const stmt = db.prepare(q);
   try {
-    while (stmt.step()) {
-      const r = stmt.getAsObject();
-      const t = parseTime(r.t);
-      if (t == null) continue;
-      const pick = r.pick || 0;
-      out.push(rec(t, r.body, r.lens, r.focal, pick < 0, pick > 0, r.rating || 0, r.lat ?? null, r.lon ?? null));
-    }
+    while (stmt.step()) rows.push(stmt.getAsObject());
   } finally {
     stmt.free();
   }
-  return out;
+  return rowsToLrcatRecs(rows);
 }
 
 export function readLrcatBuffer(SQL, bytes) {

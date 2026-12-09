@@ -11,7 +11,7 @@ export const LENS_LABELS = {
  *  lens string; otherwise 35mm-equivalent focal length, then native mm. */
 export function lensKind({ lens = null, focal = null, focal35 = null, model = null } = {}) {
   const s = `${lens || ""} ${model || ""}`;
-  if (/\b(front|selfie|facetime|inward)\b/i.test(s)) return "front";
+  if (/\b(front|selfie|facetime|inward|truedepth)\b/i.test(s)) return "front";
   if (/\bultra[-\s]?wide\b|\buw\b/i.test(s)) return "ultra-wide";
   if (/\b(tele(photo)?|periscope|telephoto)\b/i.test(s)) return "telephoto";
   if (/\bwide[- ]angle\b/i.test(s)) return "wide";

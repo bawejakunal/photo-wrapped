@@ -27,6 +27,43 @@ export function naiveParts(t) {
   };
 }
 
+const ianaCache = new Map();
+const OFFSET_RE = /^([+-])(\d{2}):?(\d{2})$/;
+
+export function parseOffsetMinutes(raw) {
+  if (!raw) return null;
+  const s = String(raw).trim().toUpperCase();
+  if (s === "Z" || s === "UTC") return 0;
+  const m = s.match(OFFSET_RE);
+  if (!m) return null;
+  const sign = m[1] === "-" ? -1 : 1;
+  const hh = Number(m[2]);
+  const mm = Number(m[3]);
+  if (hh > 14 || mm >= 60) return null;
+  return sign * (hh * 60 + mm);
+}
+
+function getIanaFormatter(name) {
+  if (ianaCache.has(name)) return ianaCache.get(name);
+  try {
+    const fmt = new Intl.DateTimeFormat("en-US", {
+      timeZone: name,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    });
+    ianaCache.set(name, fmt);
+    return fmt;
+  } catch {
+    ianaCache.set(name, null);
+    return null;
+  }
+}
+
 function tzFor(lat, lon) {
   if (lat >= 32.0 && lat <= 49.5 && lon >= -125.0 && lon <= -114.0) {
     return { kind: "iana", name: "America/Los_Angeles" };
@@ -34,22 +71,25 @@ function tzFor(lat, lon) {
   return { kind: "fixed", hours: pyRound(lon / 15.0, 0) };
 }
 
+function resolveTz(tz, lat, lon) {
+  if (tz == null || tz === "") return tzFor(lat, lon);
+  if (typeof tz === "object" && tz.kind) return tz;
+  const mins = parseOffsetMinutes(tz);
+  if (mins != null) return { kind: "offset", minutes: mins };
+  if (typeof tz === "string" && getIanaFormatter(tz)) return { kind: "iana", name: tz };
+  return tzFor(lat, lon);
+}
+
 function utcToZonedNaive(utcMs, tz) {
   if (tz.kind === "fixed") {
     const localMs = utcMs + tz.hours * 3600000;
     return new Date(localMs); // interpret the shifted instant's UTC fields as civil time
   }
+  if (tz.kind === "offset") {
+    return new Date(utcMs + tz.minutes * 60000);
+  }
   const d = new Date(utcMs);
-  const fmt = new Intl.DateTimeFormat("en-US", {
-    timeZone: tz.name,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  });
+  const fmt = getIanaFormatter(tz.name);
   const p = {};
   for (const part of fmt.formatToParts(d)) {
     if (part.type !== "literal") p[part.type] = part.value;
@@ -60,8 +100,8 @@ function utcToZonedNaive(utcMs, tz) {
   return naive(+p.year, +p.month, +p.day, hour, +p.minute, +p.second, ms);
 }
 
-export function sunTimes(d, lat, lon, tz) {
-  tz = tz || tzFor(lat, lon);
+export function sunTimes(d, lat, lon, tz = null) {
+  tz = resolveTz(tz, lat, lon);
   const n = toOrdinal(d.year, d.month, d.day) - J2000 + 0.0008;
   const jstar = n - lon / 360.0;
   const m = (pyMod(357.5291 + 0.98560028 * jstar, 360) * Math.PI) / 180;
@@ -80,9 +120,9 @@ export function sunTimes(d, lat, lon, tz) {
   return [conv(jtransit - w0 / 360.0), conv(jtransit + w0 / 360.0)];
 }
 
-export function isGoldenHour(t, lat = SF[0], lon = SF[1], windowMin = 60) {
+export function isGoldenHour(t, lat = SF[0], lon = SF[1], windowMin = 60, tz = null) {
   const p = naiveParts(t);
-  const st = sunTimes({ year: p.year, month: p.month, day: p.day }, lat, lon);
+  const st = sunTimes({ year: p.year, month: p.month, day: p.day }, lat, lon, tz);
   if (!st) return null;
   const [rise, sset] = st;
   const w = windowMin * 60 * 1000;

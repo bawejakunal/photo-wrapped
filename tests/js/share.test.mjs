@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { captionFor, linkedInIntentUrl, pngFileName, tweetIntentUrl } from "../../web/js/share.js";
+import { captionFor, linkedInIntentUrl, pngFileName, shareFilePayloads, tweetIntentUrl } from "../../web/js/share.js";
 
 let failed = 0;
 function ok(name, cond) {
@@ -25,8 +25,21 @@ ok("tweet url", tweet.includes("photo-wrapped"));
 const li = linkedInIntentUrl("https://bawejakunal.github.io/photo-wrapped/");
 ok("linkedin", li.startsWith("https://www.linkedin.com/sharing/share-offsite/?") && li.includes("photo-wrapped"));
 
-ok("png name 4x5", pngFileName(stats, "title", "portrait") === "photo-wrapped-2026-title-4x5.png");
+ok("png name posts", pngFileName(stats, "title", "portrait") === "photo-wrapped-2026-title-posts.png");
 ok("png name stories", pngFileName(stats, "keep", "story") === "photo-wrapped-2026-keep-stories.png");
+
+const fakeFile = { name: "card.png", type: "image/png" };
+const fullNav = { share: () => {}, canShare: () => true };
+const fullPayloads = shareFilePayloads(fakeFile, { title: "Photo Wrapped", text: "Hello" }, fullNav);
+ok("share payloads omit url", fullPayloads.length === 2 && fullPayloads.every((p) => !("url" in p)));
+ok("share payloads prefer text then files-only", Boolean(fullPayloads[0].text) && !fullPayloads[1].text);
+
+const iosFilesOnlyNav = { share: () => {}, canShare: (p) => Boolean(p.files) && !p.text };
+const iosPayloads = shareFilePayloads(fakeFile, { title: "Photo Wrapped", text: "Hello" }, iosFilesOnlyNav);
+ok("ios files-only fallback", iosPayloads.length === 1 && !iosPayloads[0].text);
+
+const noShareNav = { share: () => {}, canShare: () => false };
+ok("unsupported share returns empty", shareFilePayloads(fakeFile, { text: "Hello" }, noShareNav).length === 0);
 
 if (failed) {
   console.error(`\n${failed} failure(s)`);

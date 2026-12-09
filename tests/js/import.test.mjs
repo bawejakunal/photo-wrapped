@@ -97,17 +97,17 @@ for (let i = 0; i < 5; i++) {
 for (let i = 0; i < 5; i++) thin.push(rec(t(2026, 3, 2, 10 + i), "iPhone 15 Pro", "wide", 24));
 thin.push(rec(t(2026, 6, 1), "iPhone 15 Pro", "wide", 24));
 thin.push(rec(t(2026, 8, 1), "iPhone 15 Pro", "wide", 24));
-const thinStats = compute(thin, 2026, 2025, { label: "fixture", source: { kind: "photos" } });
+const thinStats = compute(thin, 2026, { label: "fixture", source: { kind: "photos" } });
 const thinFlags = photoCardFlags(thinStats);
 ok("thin hides streak", thinStats.meta.hide_streak === true && thinFlags.streak === false, JSON.stringify(thinStats.streak));
-ok("thin hides yoy", thinStats.meta.hide_yoy === true && thinFlags.yoy === false);
+ok("thin has no yoy", thinStats.yoy === undefined && thinFlags.yoy === false);
 ok("thin hides places", thinFlags.places === false);
 ok("thin still has total 12", thinStats.total === 12);
 
 const many = [];
 for (let i = 0; i < 80; i++) many.push(rec(t(2026, 1 + (i % 10), 2 + (i % 20)), "iPhone", "wide", 24));
 for (let i = 0; i < 8; i++) many.push(rec(t(2026, 5, 1 + i), "iPhone", "wide", 24, false, false, 0, 37.7, -122.4));
-const sparseGps = compute(many, 2026, 2025, { label: "fixture", source: { kind: "photos" } });
+const sparseGps = compute(many, 2026, { label: "fixture", source: { kind: "photos" } });
 ok("sparse GPS hides places even at 8 pins", sparseGps.places && sparseGps.meta.hide_places === true
   && sparseGps.places.share < 0.1, JSON.stringify(sparseGps.places));
 

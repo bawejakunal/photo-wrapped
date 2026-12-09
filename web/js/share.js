@@ -34,17 +34,33 @@ export function linkedInIntentUrl(pageUrl) {
 
 export function pngFileName(stats, cardId, format) {
   const year = stats?.meta?.year || "year";
-  const fmt = format === "story" ? "stories" : "4x5";
+  const fmt = format === "story" ? "stories" : "posts";
   return `photo-wrapped-${year}-${cardId}-${fmt}.png`;
 }
 
-export function canShareFiles(file) {
+export function canSharePayload(payload, nav = typeof navigator !== "undefined" ? navigator : null) {
   try {
-    return typeof navigator !== "undefined"
-      && typeof navigator.canShare === "function"
-      && typeof navigator.share === "function"
-      && navigator.canShare({ files: [file] });
+    return Boolean(nav)
+      && typeof nav.canShare === "function"
+      && typeof nav.share === "function"
+      && nav.canShare(payload);
   } catch {
     return false;
   }
+}
+
+export function canShareFiles(file, nav = typeof navigator !== "undefined" ? navigator : null) {
+  return canSharePayload({ files: [file] }, nav);
+}
+
+/**
+ * Build candidate Web Share payloads for an image file.
+ * Intentionally omits `url` when sharing files: on iOS Safari, passing `url` alongside
+ * `files` often drops image targets (Save Image, Instagram) or rejects `navigator.share`.
+ */
+export function shareFilePayloads(file, { title = "Photo Wrapped", text = "" } = {}, nav = typeof navigator !== "undefined" ? navigator : null) {
+  const candidates = [];
+  if (text) candidates.push({ files: [file], title, text });
+  candidates.push({ files: [file] });
+  return candidates.filter((p) => canSharePayload(p, nav));
 }

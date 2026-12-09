@@ -4,9 +4,11 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parsePhotoBytes } from "../../web/js/exif.js";
+import { parsePhotoBytes, recFromExif } from "../../web/js/exif.js";
+import { kind as deviceKind } from "../../web/js/devices.js";
 import { lensKind } from "../../web/js/phone-lens.js";
 import { compute, isClockGoldenHour, isNightOwlHour, photoCardFlags } from "../../web/js/stats.js";
+import { isGoldenHour, naive, parseOffsetMinutes } from "../../web/js/sun.js";
 import { readingLabel } from "../../web/js/photos.js";
 import { captionFor } from "../../web/js/share.js";
 
@@ -54,6 +56,7 @@ ok("pixel tele", lensKind({
   lens: "Pixel 8 Pro back camera 18.6mm f/2.8",
   focal: 18.6, focal35: 120,
 }) === "telephoto");
+ok("truedepth front lens", lensKind({ lens: "iPhone 16 Pro TrueDepth camera 2.69mm" }) === "front");
 
 ok("few dozen fixtures", man.files.length >= 30 && man.files.length <= 80);
 ok("jpegs on disk", readdirSync(DIR).filter((f) => f.endsWith(".jpg")).length === man.files.length);
@@ -95,7 +98,7 @@ const nodateBuf = readFileSync(join(DIR, nodate.file));
 ok("nodate without lastModified is skipped", (await parsePhotoBytes(nodateBuf)) == null);
 ok("nodate with lastModified works", (await parsePhotoBytes(nodateBuf, { lastModified: nodate.lastModified })) != null);
 
-const stats = compute(recs, 2026, 2025, {
+const stats = compute(recs, 2026, {
   label: "fixture",
   source: { kind: "photos", type: "photos", file: "fixtures" },
   owner: "",
@@ -104,15 +107,19 @@ const stats = compute(recs, 2026, 2025, {
 ok("noun photos", stats.meta.noun === "photos");
 ok("hide keep", stats.meta.hide_keep === true);
 ok("keep rate null", stats.keep.rate == null);
+ok("no yoy block", stats.yoy === undefined);
+ok("places resolved to City, State, Country",
+  stats.places &&
+  stats.places.top[0].name === "San Francisco, CA, USA" &&
+  stats.places.top[1].name === "New York, NY, USA",
+  JSON.stringify(stats.places));
 ok("places present", stats.places && stats.places.gps_photos >= 8, JSON.stringify(stats.places));
 ok("sample keeps streak card", stats.meta.hide_streak !== true);
-ok("sample keeps yoy card", stats.meta.hide_yoy !== true);
 ok("sample keeps places card", stats.meta.hide_places !== true);
 ok("sample card flags", (() => {
   const f = photoCardFlags(stats);
-  return f.streak && f.yoy && f.places && !f.keep;
+  return f.streak && !f.yoy && f.places && !f.keep;
 })());
-ok("yoy prev 2025", stats.yoy.prev && stats.yoy.prev.year === 2025 && stats.yoy.prev.total > 0);
 ok("busiest month March", stats.busiest_month.name === "March");
 ok("busiest day March 15", stats.busiest_day.date === "2026-03-15" && stats.busiest_day.count === 6,
   JSON.stringify(stats.busiest_day));
@@ -122,24 +129,48 @@ ok("lens mix has wide", (stats.top_lenses || []).some((l) => l.name === "wide"))
 ok("selfies counted", stats.selfies && stats.selfies.count >= 1 && stats.selfies.share > 0);
 ok("golden uses mixed method", /GPS|clock/i.test(stats.golden_hour.method), stats.golden_hour.method);
 ok("time of day", stats.time_of_day && stats.time_of_day.night_owl.count >= 1);
-ok("focal 35mm", stats.focal && stats.focal.favorite_mm >= 13);
+ok("24mm is wide not ultra-wide", stats.focal && stats.focal.favorite_mm === 24 && stats.focal.style === "wide",
+  JSON.stringify(stats.focal));
 ok("caption says photos", captionFor(stats).includes("photos") && captionFor(stats).includes("March"));
 ok("no keep-rate note", !(stats.meta.notes || []).some((n) => /keep rate/i.test(n)));
 
 const noGps = recs.map((r) => ({ ...r, lat: null, lon: null }));
-const stripped = compute(noGps, 2026, 2025, { label: "fixture", source: { kind: "photos" } });
+const stripped = compute(noGps, 2026, { label: "fixture", source: { kind: "photos" } });
 ok("places hidden without GPS", stripped.places == null);
 ok("places note", (stripped.meta.notes || []).some((n) => /No GPS/i.test(n)));
 ok("clock-only golden", /Clock time/i.test(stripped.golden_hour.method), stripped.golden_hour.method);
 
-const only2026 = recs.filter((r) => r.time.getUTCFullYear() === 2026);
-const oneYear = compute(only2026, 2026, 2025, { label: "fixture", source: { kind: "photos" } });
-ok("yoy hidden without prev year data", oneYear.yoy.prev == null);
-
-const lightroomish = compute(recs, 2026, 2025, { label: "fixture", source: { type: "lrcat" } });
+const lightroomish = compute(recs, 2026, { label: "fixture", source: { type: "lrcat" } });
 ok("lrcat source still says frames in caption", captionFor(lightroomish).includes("frames"));
 ok("lrcat source does not hide keep via photos flag", lightroomish.meta.hide_keep !== true);
-ok("lrcat source has no places block", lightroomish.places == null);
+
+// Edge-case regressions
+ok("samsung nx camera not phone", deviceKind("Samsung NX1") === "camera");
+ok("samsung sm phone", deviceKind("SM-S928U") === "phone");
+ok("oppo cph phone", deviceKind("CPH2581") === "phone");
+
+const noFocal35 = recFromExif({
+  DateTimeOriginal: "2026:06:21 19:55:00",
+  OffsetTimeOriginal: "-04:00",
+  Model: "Pixel 8 Pro",
+  FocalLength: 6.9,
+  GPSLatitude: 40.7128,
+  GPSLongitude: -74.006,
+});
+ok("offset parsed from EXIF", noFocal35.tzOffset === "-04:00" && parseOffsetMinutes("-04:00") === -240);
+ok("offset makes summer NYC golden hour exact",
+  isGoldenHour(naive(2026, 6, 21, 19, 55), 40.7128, -74.006, 60, noFocal35.tzOffset) === true);
+const noFocal35Stats = compute([noFocal35], 2026, { label: "real", source: { kind: "photos" } });
+ok("phone without focal35 does not report 7mm", noFocal35Stats.focal == null, JSON.stringify(noFocal35Stats.focal));
+ok("golden hour uses EXIF tzOffset", noFocal35Stats.golden_hour.count === 1);
+
+const badFocalRec = recFromExif({
+  DateTimeOriginal: "2026:06:21 12:00:00",
+  Model: "Canon EOS R5",
+  FocalLength: 65535,
+});
+const badFocalStats = compute([badFocalRec], 2026, { label: "real", source: { kind: "photos" } });
+ok("out-of-range focal does not crash", badFocalStats.focal == null);
 
 if (failed) {
   console.error(`\n${failed} failed`);
